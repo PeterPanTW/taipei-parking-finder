@@ -1,0 +1,13 @@
+# 查詢紀錄只留在本機，不要公開
+logs/
+# 可重建的大檔
+data/cache/
+data/geocode.sqlite
+web/
+*.json.bak
+# 金鑰絕對不要進版控
+google_api_key.txt
+.env
+__pycache__/
+*.pyc
+.DS_Store

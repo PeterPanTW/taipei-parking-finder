@@ -1,0 +1,1179 @@
+<meta charset="utf-8">
+<title>台北停車場最近點</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+
+<style>
+:root{
+  --ground:#F1F2EE; --surface:#FFFFFF; --surface-2:#FAFAF7;
+  --ink:#15181A; --ink-2:#3D464B; --muted:#5C666D;
+  --line:#D7DAD3; --line-soft:#E6E8E2;
+  --accent:#0A5CA8; --accent-ink:#FFFFFF; --accent-soft:#E4EDF7;
+  --dodo:#BF6212; --dodo-soft:#FAEDDF;
+  --tonlin:#0C6E66; --tonlin-soft:#E0EFED;
+  --ok:#1A7A3C; --warn:#A8560A; --bad:#A32C21;
+  --shadow:0 1px 2px rgba(21,24,26,.06), 0 8px 24px -16px rgba(21,24,26,.28);
+  --radius:4px;
+  --display:"Archivo","Noto Sans TC",system-ui,sans-serif;
+  --body:"Noto Sans TC","Archivo",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#101315; --surface:#191D1F; --surface-2:#15191B;
+    --ink:#E7E9E4; --ink-2:#C2C8C9; --muted:#98A2A8;
+    --line:#2A3034; --line-soft:#232829;
+    --accent:#5AA6E8; --accent-ink:#06243D; --accent-soft:#17293A;
+    --dodo:#E0902F; --dodo-soft:#33250F;
+    --tonlin:#36B2A3; --tonlin-soft:#10302D;
+    --ok:#4FBE74; --warn:#DD9A3C; --bad:#E0796B;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.7);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#101315; --surface:#191D1F; --surface-2:#15191B;
+  --ink:#E7E9E4; --ink-2:#C2C8C9; --muted:#98A2A8;
+  --line:#2A3034; --line-soft:#232829;
+  --accent:#5AA6E8; --accent-ink:#06243D; --accent-soft:#17293A;
+  --dodo:#E0902F; --dodo-soft:#33250F;
+  --tonlin:#36B2A3; --tonlin-soft:#10302D;
+  --ok:#4FBE74; --warn:#DD9A3C; --bad:#E0796B;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.7);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--ground); color:var(--ink);
+  font-family:var(--body); font-size:16px; line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1040px; margin:0 auto; padding:0 20px 72px}
+
+/* ---------- header ---------- */
+header{
+  border-bottom:1px solid var(--line);
+  background:var(--surface);
+}
+.head-in{
+  max-width:1040px; margin:0 auto; padding:18px 20px;
+  display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
+}
+.sign{
+  font-family:var(--display); font-weight:700; font-size:20px; line-height:1;
+  background:var(--accent); color:var(--accent-ink);
+  width:30px; height:30px; display:grid; place-items:center;
+  border-radius:3px; align-self:center;
+}
+h1{
+  font-family:var(--display); font-weight:700; font-size:19px; margin:0;
+  letter-spacing:-.01em;
+}
+.head-meta{
+  margin-left:auto; font-size:12.5px; color:var(--muted);
+  font-family:var(--mono); letter-spacing:-.02em;
+}
+
+/* ---------- search ---------- */
+.search{
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--radius); box-shadow:var(--shadow);
+  margin:26px 0 0; padding:20px;
+}
+.search-row{display:flex; gap:10px; flex-wrap:wrap}
+label.lbl{
+  display:block; font-size:11.5px; font-weight:700; letter-spacing:.09em;
+  text-transform:uppercase; color:var(--muted); margin-bottom:7px;
+  font-family:var(--display);
+}
+input[type=text]{
+  flex:1 1 320px; min-width:0;
+  font-family:var(--body); font-size:17px; color:var(--ink);
+  background:var(--surface-2); border:1px solid var(--line);
+  border-radius:3px; padding:11px 13px;
+}
+input[type=text]:focus-visible, button:focus-visible, select:focus-visible{
+  outline:2px solid var(--accent); outline-offset:2px;
+}
+button.go{
+  font-family:var(--display); font-weight:600; font-size:15px;
+  background:var(--accent); color:var(--accent-ink);
+  border:0; border-radius:3px; padding:11px 22px; cursor:pointer;
+}
+button.go:hover{filter:brightness(1.08)}
+.chips{display:flex; gap:7px; flex-wrap:wrap; margin-top:12px}
+.chip{
+  font-size:13px; font-family:var(--body);
+  background:transparent; color:var(--ink-2);
+  border:1px solid var(--line); border-radius:999px;
+  padding:4px 11px; cursor:pointer;
+}
+.chip:hover{border-color:var(--accent); color:var(--accent)}
+.chip[aria-pressed=true]{
+  background:var(--accent-soft); border-color:var(--accent); color:var(--accent);
+  font-weight:500;
+}
+.opts{
+  display:flex; gap:18px; flex-wrap:wrap; align-items:center;
+  margin-top:16px; padding-top:14px; border-top:1px solid var(--line-soft);
+  font-size:13.5px; color:var(--ink-2);
+}
+.opts label{display:flex; align-items:center; gap:6px; cursor:pointer}
+
+/* ---------- answer ---------- */
+.answer{
+  margin-top:22px; background:var(--surface);
+  border:1px solid var(--line); border-top:3px solid var(--accent);
+  border-radius:var(--radius); box-shadow:var(--shadow);
+  overflow:hidden;
+}
+.answer-top{display:flex; gap:0; flex-wrap:wrap}
+.dist-block{
+  flex:0 0 auto; padding:22px 26px 20px; min-width:168px;
+  border-right:1px solid var(--line-soft);
+  background:var(--surface-2);
+}
+.dist-num{
+  font-family:var(--display); font-weight:700; font-size:58px; line-height:.92;
+  letter-spacing:-.035em; font-variant-numeric:tabular-nums;
+}
+.dist-unit{font-size:19px; font-weight:600; color:var(--muted); margin-left:4px}
+.dist-sub{font-size:13px; color:var(--muted); margin-top:8px; font-family:var(--mono)}
+.answer-body{flex:1 1 300px; padding:20px 24px}
+.answer-name{
+  font-family:var(--display); font-weight:700; font-size:23px; line-height:1.25;
+  margin:0 0 4px; letter-spacing:-.015em;
+}
+.answer-addr{font-size:14.5px; color:var(--ink-2); margin:0 0 12px}
+.facts{
+  display:flex; gap:7px; flex-wrap:wrap; margin-bottom:12px;
+}
+.tag{
+  font-size:12px; font-family:var(--mono); font-weight:500;
+  border:1px solid var(--line); border-radius:3px; padding:2px 7px;
+  color:var(--ink-2);
+}
+.tag.brand-0{background:var(--dodo-soft); border-color:transparent; color:var(--dodo); font-weight:600}
+.tag.brand-1{background:var(--tonlin-soft); border-color:transparent; color:var(--tonlin); font-weight:600}
+.tag.good{color:var(--ok); border-color:currentColor}
+.tag.warn{color:var(--warn); border-color:currentColor}
+.tag.bad{color:var(--bad); border-color:currentColor}
+.fee{font-size:13.5px; color:var(--muted); line-height:1.55}
+.navlink{
+  display:inline-block; margin-top:14px; font-size:14px; font-weight:500;
+  color:var(--accent); text-decoration:none; border-bottom:1px solid currentColor;
+}
+.navlink:hover{opacity:.75}
+.locline{
+  padding:10px 24px; border-top:1px solid var(--line-soft);
+  font-size:12.5px; color:var(--muted); font-family:var(--mono);
+  display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+}
+.alts{
+  padding:0 24px 12px; font-size:12.5px; color:var(--muted);
+  display:flex; gap:7px; flex-wrap:wrap; align-items:center;
+}
+.alts .chip{font-size:12.5px; padding:3px 9px}
+.pill{
+  font-family:var(--body); font-size:11.5px; font-weight:700;
+  letter-spacing:.04em; padding:1px 7px; border-radius:999px;
+}
+.pill.p1{background:var(--accent-soft); color:var(--accent)}
+.pill.p2{background:var(--line-soft); color:var(--ink-2)}
+
+/* ---------- runners ---------- */
+.runners{margin-top:14px; display:flex; flex-direction:column; gap:1px;
+  background:var(--line-soft); border:1px solid var(--line); border-radius:var(--radius);
+  overflow:hidden}
+.runner{
+  background:var(--surface); padding:13px 18px;
+  display:grid; grid-template-columns:62px 1fr auto; gap:14px; align-items:baseline;
+}
+.runner .rank{
+  font-family:var(--mono); font-weight:600; font-size:19px;
+  font-variant-numeric:tabular-nums; color:var(--ink);
+}
+.runner .rank small{display:block; font-size:11px; color:var(--muted); font-weight:500}
+.runner .nm{font-weight:500; font-size:15.5px}
+.runner .ad{font-size:13px; color:var(--muted)}
+.runner .rt{font-family:var(--mono); font-size:12.5px; color:var(--muted); text-align:right}
+.runner a{color:var(--accent); text-decoration:none; font-size:13px}
+.runner a:hover{text-decoration:underline}
+
+.err{
+  margin-top:22px; background:var(--surface); border:1px solid var(--line);
+  border-left:3px solid var(--warn); border-radius:var(--radius);
+  padding:16px 20px; font-size:14.5px;
+}
+.err b{font-weight:700}
+.err .hint{color:var(--muted); font-size:13.5px; margin-top:6px}
+
+/* ---------- sections ---------- */
+section{margin-top:44px}
+h2{
+  font-family:var(--display); font-weight:700; font-size:14px;
+  letter-spacing:.1em; text-transform:uppercase; color:var(--muted);
+  margin:0 0 4px;
+}
+.sec-note{font-size:13.5px; color:var(--muted); margin:0 0 14px; max-width:62ch}
+
+.mapbox{
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--radius); padding:10px;
+}
+canvas{display:block; width:100%; height:auto}
+.legend{
+  display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--muted);
+  padding:8px 6px 2px;
+}
+.legend i{
+  width:9px; height:9px; border-radius:50%; display:inline-block;
+  margin-right:5px; vertical-align:middle;
+}
+
+/* ---------- table ---------- */
+.filters{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px}
+select, input.find{
+  font-family:var(--body); font-size:14px; color:var(--ink);
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:3px; padding:7px 10px;
+}
+.tablewrap{
+  overflow:auto; max-height:560px; background:var(--surface);
+  border:1px solid var(--line); border-radius:var(--radius);
+}
+table{border-collapse:collapse; width:100%; font-size:13.5px; min-width:640px}
+th{
+  text-align:left; font-family:var(--display); font-weight:600; font-size:11.5px;
+  letter-spacing:.07em; text-transform:uppercase; color:var(--muted);
+  padding:10px 12px; border-bottom:1px solid var(--line); white-space:nowrap;
+  background:var(--surface-2); position:sticky; top:0;
+}
+td{padding:9px 12px; border-bottom:1px solid var(--line-soft); vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.num{font-family:var(--mono); font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap}
+td.nm{font-weight:500}
+.bdot{
+  display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:7px;
+  vertical-align:middle;
+}
+.b0{background:var(--dodo)} .b1{background:var(--tonlin)}
+.count{font-family:var(--mono); font-size:12.5px; color:var(--muted); margin-top:8px}
+
+/* ---------- log panel ---------- */
+.logbox{
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--radius); padding:14px 16px;
+}
+.logstats{
+  display:flex; gap:16px; flex-wrap:wrap; font-size:13px; color:var(--ink-2);
+  font-family:var(--mono); padding-bottom:10px; border-bottom:1px solid var(--line-soft);
+}
+.logstats b{font-weight:600; color:var(--ink)}
+.logrows{max-height:230px; overflow:auto; margin:10px 0 12px; font-size:12.5px}
+.logrow{
+  display:flex; gap:10px; align-items:baseline; padding:3px 0;
+  border-bottom:1px solid var(--line-soft);
+}
+.logrow:last-child{border-bottom:0}
+.logrow time{font-family:var(--mono); color:var(--muted); font-size:11.5px; flex:0 0 78px}
+.logrow .lq{font-weight:500; flex:0 0 auto}
+.logrow .lm{color:var(--muted); flex:1 1 auto; overflow:hidden; text-overflow:ellipsis;
+  white-space:nowrap}
+.lf{
+  font-family:var(--mono); font-size:10.5px; letter-spacing:.02em;
+  border:1px solid currentColor; border-radius:2px; padding:0 4px; flex:0 0 auto;
+}
+.lf-fail{color:var(--bad)} .lf-fuzzy{color:var(--warn)}
+.lf-low_precision{color:var(--warn)} .lf-far{color:var(--muted)}
+.lf-no_lots{color:var(--muted)} .lf-marked_wrong{color:var(--bad)}
+.logbtns{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.loghint{font-size:12px; color:var(--muted)}
+.wrongbtn{
+  background:none; border:0; padding:0; cursor:pointer;
+  font-family:var(--body); font-size:12.5px; color:var(--muted);
+  text-decoration:underline; text-underline-offset:2px;
+}
+.wrongbtn:hover{color:var(--bad)}
+.wrongbtn[disabled]{color:var(--bad); text-decoration:none; cursor:default}
+
+/* ---------- method ---------- */
+.cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:1px;
+  background:var(--line-soft); border:1px solid var(--line); border-radius:var(--radius);
+  overflow:hidden}
+.card{background:var(--surface); padding:16px 18px}
+.card h3{
+  font-family:var(--display); font-size:13px; font-weight:700; margin:0 0 6px;
+  letter-spacing:.02em;
+}
+.card p{margin:0; font-size:13.5px; color:var(--muted); line-height:1.6}
+.card .big{
+  font-family:var(--mono); font-weight:600; font-size:25px; color:var(--ink);
+  font-variant-numeric:tabular-nums; display:block; margin-bottom:2px;
+}
+ul.notes{margin:0; padding-left:1.15em; font-size:13.5px; color:var(--muted)}
+ul.notes li{margin:5px 0}
+ul.notes code{
+  font-family:var(--mono); font-size:12.5px; background:var(--line-soft);
+  padding:1px 4px; border-radius:2px; color:var(--ink-2);
+}
+footer{
+  margin-top:44px; padding-top:18px; border-top:1px solid var(--line);
+  font-size:12.5px; color:var(--muted);
+}
+.foot-line{margin:0 0 8px; max-width:78ch; line-height:1.65}
+footer a{color:var(--muted); text-decoration:underline; text-underline-offset:2px}
+footer a:hover{color:var(--accent)}
+.loading{
+  margin-top:26px; padding:18px; text-align:center; color:var(--muted);
+  font-family:var(--mono); font-size:13px;
+  background:var(--surface); border:1px dashed var(--line); border-radius:var(--radius);
+}
+@media (prefers-reduced-motion:no-preference){
+  .answer, .runner{animation:rise .22s ease-out both}
+  @keyframes rise{from{opacity:0; transform:translateY(5px)} to{opacity:1; transform:none}}
+}
+@media (max-width:560px){
+  .dist-block{border-right:0; border-bottom:1px solid var(--line-soft); flex:1 1 100%}
+  .dist-num{font-size:46px}
+  .runner{grid-template-columns:50px 1fr; }
+  .runner .rt{grid-column:2; text-align:left}
+}
+</style>
+
+<header>
+  <div class="head-in">
+    <span class="sign" aria-hidden="true">P</span>
+    <h1>台北停車場最近點</h1>
+    <span class="head-meta" id="meta">載入資料…</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="search">
+    <label class="lbl" for="q">輸入地址，或直接打地標名</label>
+    <div class="search-row">
+      <input type="text" id="q" placeholder="例：美術館、圓山飯店、信義區市府路45號"
+             autocomplete="off" spellcheck="false">
+      <button class="go" id="go">找最近的</button>
+    </div>
+    <div class="chips" id="examples"></div>
+    <div class="opts">
+      <label><input type="checkbox" id="fDodo" checked> 嘟嘟房</label>
+      <label><input type="checkbox" id="fTonlin" checked> 台灣聯通</label>
+      <label><input type="checkbox" id="fHourly" checked> 排除純月租場</label>
+      <label><input type="checkbox" id="fSuv"> 只看可停休旅車／9人座</label>
+    </div>
+  </div>
+
+  <div id="out"><div class="loading" id="boot">正在載入 232 個場站與 17 萬筆門牌座標…</div></div>
+
+  <section id="mapsec" hidden>
+    <h2>全市分布</h2>
+    <p class="sec-note">232 個場站的實際座標，依行政區標示。查詢後會畫出你的位置與前三名的連線。</p>
+    <div class="mapbox">
+      <canvas id="map" width="1000" height="620" role="img"
+              aria-label="台北市嘟嘟房與台灣聯通停車場分布圖"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--dodo)"></i>嘟嘟房 <b id="n0">—</b></span>
+        <span><i style="background:var(--tonlin)"></i>台灣聯通 <b id="n1">—</b></span>
+        <span><i style="background:var(--accent)"></i>你查的位置</span>
+        <span>圓點大小 ∝ 小型車位數</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="logsec" hidden>
+    <h2>診斷紀錄</h2>
+    <p class="sec-note">
+      查詢紀錄只存在你這台裝置的瀏覽器裡，不會送到任何地方。把它複製出來交給
+      <code>tools/log_report.py</code>，就能看出哪些地標該補、哪些地區沒場站。
+    </p>
+    <div class="logbox">
+      <div class="logstats" id="logstats"></div>
+      <div class="logrows" id="logrows"></div>
+      <div class="logbtns">
+        <button class="chip" id="logCopy">複製成 JSONL</button>
+        <button class="chip" id="logClear">清空紀錄</button>
+        <span class="loghint" id="loghint"></span>
+      </div>
+    </div>
+  </section>
+
+  <section id="listsec" hidden>
+    <h2>全部場站</h2>
+    <p class="sec-note">可依行政區、品牌篩選，或直接打字找場站名與地址。</p>
+    <div class="filters">
+      <select id="selDist"></select>
+      <select id="selBrand">
+        <option value="">全部品牌</option>
+        <option value="0">嘟嘟房</option>
+        <option value="1">台灣聯通</option>
+      </select>
+      <input class="find" type="text" id="find" placeholder="找場站名或地址" autocomplete="off">
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>場站</th><th>行政區</th><th>地址</th>
+          <th style="text-align:right">車位</th><th>條件</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="count" id="tcount"></div>
+  </section>
+
+  <section>
+    <h2>資料與方法</h2>
+    <p class="sec-note">座標與場站清單一律取自兩家業者的現行官方資料，不靠第三方目錄。</p>
+    <div class="cards">
+      <div class="card">
+        <h3>嘟嘟房</h3>
+        <span class="big">150</span>
+        <p>台北市場站數，取自官網場站查詢（全台 554 場）。含營業時間、臨停費率、可否停休旅車。</p>
+      </div>
+      <div class="card">
+        <h3>台灣聯通</h3>
+        <span class="big">71</span>
+        <p>台北市場站數，取自官網場站 API（全台 251 場）。含車位數、車高限制、費率。</p>
+      </div>
+      <div class="card">
+        <h3>只在市府資料裡的</h3>
+        <span class="big">11</span>
+        <p>臺北市停管處開放資料有、官網沒列的場站，一併保留；它同時提供車位數與即時空位。</p>
+      </div>
+      <div class="card">
+        <h3>官網獨有的</h3>
+        <span class="big">64</span>
+        <p>只有官網查得到、市府開放資料沒有的場站——包括臺北文創場、安和場、府前廣場站這類大場。</p>
+      </div>
+    </div>
+    <p class="sec-note" style="margin-top:18px">
+      地址定位用的是臺北市民政局「門牌位置數值資料」的 115 萬筆門牌，壓成 173,807 個門牌點、
+      7,377 條巷、919 個路段的索引；地標則來自 OpenStreetMap 台北市全部有名字的地點
+      （美術館、飯店、醫院、學校、公園、百貨、捷運站、廟宇、大樓……），沒有地址標籤的就用
+      門牌庫反查最近門牌補上。兩份索引都內建在這個頁面裡，所以查詢不連網、也不需要任何 API 金鑰。
+      命中不到門牌時會逐層退讓（門牌 → 巷 → 路段 → 行政區），並在結果上標明精度。
+    </p>
+    <p class="sec-note">
+      地標比對認得中文縮寫：打「圓山飯店」會對到「圓山大飯店」，打「北美館」會對到
+      「臺北市立美術館」——規則是查詢的每個字依序出現在名稱裡即算命中，再依類型權重
+      與名稱長度排序。有多個可能時會列出其他候選讓你一鍵切換。
+    </p>
+    <ul class="notes">
+      <li>距離是<b>直線距離</b>（haversine），不是行車距離；單行道與河川會讓實際路程變長。本機的
+        <code>find_parking.py --route</code> 可接 OSRM 算真實路網距離。</li>
+      <li>預設排除「純月租場」——臨時停車停不進去，列出來只會誤導。</li>
+      <li>費率以現場公告為準；嘟嘟房官網自己也註明「收費標準及銀行優惠依現場公告」。</li>
+      <li>只涵蓋臺北市。輸入新北市等地址會明確告知不在範圍。</li>
+      <li>一卡通等第三方頁面仍列著「台灣聯通臥龍場（辛亥路三段223號）」，但它已不在官方清單，
+        研判退場，故不收錄。</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p class="foot-line">
+      <b>資料來源</b>　場站：嘟嘟房官網場站查詢、台灣聯通官網場站 API、
+      臺北市停車管理工程處開放資料<span id="cityupd"></span>。
+      門牌：臺北市民政局「臺北市門牌位置數值資料」。
+      地標：<a href="https://www.openstreetmap.org/copyright" target="_blank"
+                rel="noopener">© OpenStreetMap 貢獻者</a>，依
+      <a href="https://opendatacommons.org/licenses/odbl/" target="_blank"
+         rel="noopener">ODbL</a> 授權使用。
+      政府開放資料依「政府資料開放授權條款第 1 版」使用。
+    </p>
+    <p class="foot-line">
+      本頁為民間自製的查詢工具，與嘟嘟房、台灣聯通、臺北市政府均無隸屬關係。
+      場站資訊與費率以現場公告為準。
+    </p>
+  </footer>
+</div>
+
+<script src="lots.js" defer></script>
+<script src="places.js" defer></script>
+<script src="geo.js" defer></script>
+<script>
+"use strict";
+
+/* ========== 共用工具 ========== */
+var DISTRICTS = ["松山區","信義區","大安區","中山區","中正區","大同區",
+                 "萬華區","文山區","南港區","內湖區","士林區","北投區"];
+var OUTSIDE = /^(新北市|基隆市|桃園市|新竹市|新竹縣|台中市|高雄市|台南市|宜蘭縣|花蓮縣|台東縣|苗栗縣|彰化縣|南投縣|雲林縣|嘉義市|嘉義縣|屏東縣|澎湖縣|金門縣|連江縣|台北縣)/;
+var SEG = {"一":"1","二":"2","三":"3","四":"4","五":"5","六":"6","七":"7","八":"8","九":"9","十":"10"};
+var LANDMARKS = {
+  "台北101":"信義區信義路5段7號", "101":"信義區信義路5段7號",
+  "台北車站":"中正區北平西路3號", "北車":"中正區北平西路3號",
+  "台北市政府":"信義區市府路1號", "市府站":"信義區忠孝東路5段2號",
+  "松山機場":"松山區敦化北路340號",
+  "小巨蛋":"松山區南京東路4段2號", "台北小巨蛋":"松山區南京東路4段2號",
+  "國父紀念館":"信義區仁愛路4段505號", "中正紀念堂":"中正區中山南路21號",
+  "西門町":"萬華區中華路1段114號", "龍山寺":"萬華區廣州街211號",
+  "士林夜市":"士林區基河路101號", "行天宮":"中山區民權東路2段109號",
+  "松山文創園區":"信義區光復南路133號", "華山1914":"中正區八德路1段1號",
+  "台大醫院":"中正區中山南路7號", "台大":"大安區羅斯福路4段1號",
+  "台灣大學":"大安區羅斯福路4段1號", "台北榮總":"北投區石牌路2段201號",
+  "馬偕醫院":"中山區中山北路2段92號", "長庚醫院":"松山區敦化北路199號",
+  "新光醫院":"士林區文昌路95號", "萬芳醫院":"文山區興隆路3段111號",
+  "三軍總醫院":"內湖區成功路2段325號", "南港展覽館":"南港區經貿二路1號",
+  "台北世貿中心":"信義區信義路5段5號", "圓山花博":"中山區玉門街1號",
+  "大巨蛋":"信義區忠孝東路4段515號", "台北大巨蛋":"信義區忠孝東路4段515號",
+  "故宮":"士林區至善路2段221號", "故宮博物院":"士林區至善路2段221號",
+  "北投溫泉":"北投區中山路2號", "貓空纜車":"文山區新光路2段8號",
+  "木柵動物園":"文山區新光路2段30號", "台北動物園":"文山區新光路2段30號",
+  "內科":"內湖區瑞光路399號", "內湖科技園區":"內湖區瑞光路399號",
+  "南港軟體園區":"南港區三重路19號", "信義威秀":"信義區松壽路20號",
+  "微風廣場":"松山區復興南路1段39號", "京華城":"松山區八德路4段138號",
+  "遠企":"大安區敦化南路2段203號", "SOGO復興":"大安區忠孝東路3段300號",
+  "新光三越南西":"中山區南京西路12號", "立法院":"中正區中山南路1號",
+  "總統府":"中正區重慶南路1段122號"
+};
+var EXAMPLES = ["美術館","圓山飯店","台北市信義區市府路45號","松山文創園區",
+                "台大醫院","中山區長春路17號","內湖區瑞光路399號"];
+
+function halfwidth(s){
+  return (s||"").replace(/[０-９]/g, function(c){
+    return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+  }).replace(/臺/g,"台").replace(/[－—]/g,"-");
+}
+function haversine(a,b,c,d){
+  var R=6371000, p1=a*Math.PI/180, p2=c*Math.PI/180;
+  var dp=p2-p1, dl=(d-b)*Math.PI/180;
+  var h=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)*Math.sin(dl/2);
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"]/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];
+  });
+}
+
+/* ========== 地址解析 ========== */
+function parseAddress(text){
+  var t = halfwidth(text).replace(/\s+/g,"");
+  t = t.replace(/^(台灣|中華民國)/,"").replace(/^\d{3,6}/,"");
+  var out = OUTSIDE.exec(t);
+  if(out) return {outside:out[1]};
+  t = t.replace(/^台北市|^台北/,"");
+  t = t.replace(/([一二三四五六七八九十])段/g, function(m,d){ return SEG[d]+"段"; });
+
+  var dist="";
+  var dm = /([一-鿿]{1,3}區)/.exec(t.slice(0,8));
+  if(dm && DISTRICTS.indexOf(dm[1])>=0){ dist=dm[1]; t=t.slice(dm.index+dm[1].length); }
+
+  var hao=/(\d+)(?:[-之](\d+))?號/.exec(t);
+  var num=null, sub=0;
+  if(hao){
+    num=parseInt(hao[1],10); sub=hao[2]?parseInt(hao[2],10):0;
+    if(!sub){
+      var after=/^[之\-](\d+)/.exec(t.slice(hao.index+hao[0].length));
+      if(after) sub=parseInt(after[1],10);
+    }
+  }
+  var lm=/(\d+)巷/.exec(t), am=/(\d+)弄/.exec(t);
+  var cut=t.length;
+  [lm,am,hao].forEach(function(m){ if(m) cut=Math.min(cut,m.index); });
+  var road=t.slice(0,cut).replace(/[,，、]+$/,"")
+            .replace(/^[一-鿿]{2,4}里/,"").replace(/^\d+鄰/,"");
+  return {district:dist, road:road,
+          lane:lm?parseInt(lm[1],10):0, alley:am?parseInt(am[1],10):0,
+          num:num, sub:sub};
+}
+
+/* ========== 離線門牌定位 ========== */
+var GEOIDX = null;
+function buildIndex(){
+  var g = window.GEO, S = g.scale;
+  var roadIdx = {};            // 路名 -> ri
+  g.roads.forEach(function(r,i){ roadIdx[r]=i; });
+  var roadPt = {}, lanePt = {}, group = {}, distAcc = {};
+  g.road_pts.forEach(function(p){
+    roadPt[p[0]+"|"+p[1]] = [p[2]/S, p[3]/S];
+    var d = g.districts[p[0]];
+    (distAcc[d] = distAcc[d] || []).push([p[2]/S, p[3]/S]);
+  });
+  g.lane_pts.forEach(function(p){ lanePt[p[0]+"|"+p[1]+"|"+p[2]] = [p[3]/S, p[4]/S]; });
+  g.groups.forEach(function(p){ group[p[0]+"|"+p[1]+"|"+p[2]] = p; });
+  var distCentre = {};
+  Object.keys(distAcc).forEach(function(d){
+    var a=distAcc[d], sy=0, sx=0;
+    a.forEach(function(p){ sy+=p[0]; sx+=p[1]; });
+    distCentre[d]=[sy/a.length, sx/a.length];
+  });
+  // 路名 -> 可能的完整路名（處理使用者沒寫「段」）
+  var byPrefix = {};
+  g.roads.forEach(function(r,i){
+    var base = r.replace(/\d+段$/,"");
+    (byPrefix[base] = byPrefix[base] || []).push(i);
+  });
+  GEOIDX = {g:g, S:S, roadIdx:roadIdx, roadPt:roadPt, lanePt:lanePt,
+            group:group, distCentre:distCentre, byPrefix:byPrefix, decoded:{}};
+}
+function decode(key){
+  var G=GEOIDX, hit=G.decoded[key];
+  if(hit) return hit;
+  var raw=G.group[key];
+  if(!raw) return null;
+  var nums=[], ys=[], xs=[], n=0, y=0, x=0;
+  for(var i=0;i<raw[3].length;i++){
+    n = i ? n + raw[3][i] : raw[3][i];
+    y = i ? y + raw[4][i] : raw[4][i];
+    x = i ? x + raw[5][i] : raw[5][i];
+    nums.push(n); ys.push(y/G.S); xs.push(x/G.S);
+  }
+  return (G.decoded[key] = {nums:nums, ys:ys, xs:xs});
+}
+var LEVELS = {door:"門牌精確命中", near:"同路段最接近的門牌",
+              lane:"巷中心點", road:"路段中心點", district:"行政區中心點",
+              landmark:"地標比對"};
+
+function candidateRoads(road, dist){
+  var G=GEOIDX, ris=[];
+  if(!road) return [];
+  if(G.roadIdx[road]!=null) ris.push(G.roadIdx[road]);                 // 完全命中
+  if(!ris.length && G.byPrefix[road]) ris = G.byPrefix[road].slice();  // 沒寫「段」
+  if(!ris.length){                                                     // 前綴比對
+    var keys=Object.keys(G.roadIdx);
+    for(var i=0;i<keys.length && ris.length<6;i++){
+      if(keys[i].indexOf(road)===0) ris.push(G.roadIdx[keys[i]]);
+    }
+  }
+  var pairs=[], di = dist ? G.g.districts.indexOf(dist) : -1;
+  if(di>=0){
+    ris.forEach(function(ri){ if(G.roadPt[di+"|"+ri]) pairs.push([di,ri]); });
+    if(pairs.length) return pairs;            // 指定行政區且有資料，就只用這區
+  }
+  ris.forEach(function(ri){
+    G.g.districts.forEach(function(d,k){
+      if(G.roadPt[k+"|"+ri]) pairs.push([k,ri]);
+    });
+  });
+  return pairs;
+}
+
+function geocode(text){
+  var p = parseAddress(text);
+  if(p.outside) return {error:"本系統只涵蓋臺北市，這個地址看起來在"+p.outside+"。", parsed:p};
+  var G=GEOIDX;
+  var pairs = candidateRoads(p.road, p.district);
+  if(!pairs.length){
+    if(p.district && G.distCentre[p.district]){
+      var c=G.distCentre[p.district];
+      return {lat:c[0], lon:c[1], level:"district",
+              matched:"臺北市"+p.district+"（全區中心）", parsed:p};
+    }
+    return {error:"查不到路名「"+(p.road||text)+"」。", parsed:p};
+  }
+  var best=null;
+  if(p.num!=null){
+    pairs.forEach(function(pr){
+      var grp = decode(pr[0]+"|"+pr[1]+"|"+p.lane) || decode(pr[0]+"|"+pr[1]+"|0");
+      if(!grp) return;
+      var bi=-1, bd=Infinity;
+      for(var i=0;i<grp.nums.length;i++){
+        var d=Math.abs(grp.nums[i]-p.num);
+        if(d<bd){ bd=d; bi=i; }
+      }
+      if(bi>=0 && (!best || bd<best.gap)){
+        best={lat:grp.ys[bi], lon:grp.xs[bi], gap:bd, num:grp.nums[bi],
+              di:pr[0], ri:pr[1], lane:p.lane};
+      }
+    });
+    if(best){
+      return {lat:best.lat, lon:best.lon,
+              level: best.gap===0 ? "door" : "near",
+              matched: label(best.di, best.ri, best.lane, best.num), parsed:p};
+    }
+  }
+  if(p.lane){
+    for(var i=0;i<pairs.length;i++){
+      var lp = G.lanePt[pairs[i][0]+"|"+pairs[i][1]+"|"+p.lane];
+      if(lp) return {lat:lp[0], lon:lp[1], level:"lane",
+                     matched:label(pairs[i][0], pairs[i][1], p.lane, null), parsed:p};
+    }
+  }
+  for(var j=0;j<pairs.length;j++){
+    var rp = G.roadPt[pairs[j][0]+"|"+pairs[j][1]];
+    if(rp) return {lat:rp[0], lon:rp[1], level:"road",
+                   matched:label(pairs[j][0], pairs[j][1], 0, null), parsed:p};
+  }
+  return {error:"無法定位「"+text+"」。", parsed:p};
+}
+/* ---------- 地標比對 ---------- */
+var PLACEIDX = null;
+function buildPlaces(){
+  if(!window.PLACES) return;
+  var S = window.PLACES.scale, rows = window.PLACES.rows, exact = {};
+  var list = rows.map(function(r){
+    // r[0] 是建檔時的鍵（只做過臺→台），比對前還要再正規化一次，跟查詢同一套規則
+    var o = {k:pnorm(r[0]), n:r[1]||r[0], a:r[2]?("臺北市"+r[2]):"",
+             y:r[3]/S, x:r[4]/S, w:r[5]};
+    if(exact[o.k]===undefined) exact[o.k]=o;
+    return o;
+  });
+  PLACEIDX = {list:list, exact:exact};
+}
+var TRIM = /[\s　·・\-—–_()（）【】\[\]「」『』,，.。、/]+/g;
+function pnorm(s){
+  return halfwidth(s||"").replace(/臺/g,"台").replace(TRIM,"").toLowerCase();
+}
+function isSubseq(short, long_){
+  var i=0;
+  for(var j=0;j<long_.length;j++){ if(i<short.length && long_[j]===short[i]) i++; }
+  return i===short.length;
+}
+function placeSearch(text, limit){
+  if(!PLACEIDX) return [];
+  limit = limit||5;
+  var q = pnorm(text);
+  if(q.length<2) return [];
+  var out = [], hit = PLACEIDX.exact[q];
+  if(hit) out.push({tier:0, p:hit});
+  var cands=[];
+  for(var i=0;i<PLACEIDX.list.length;i++){
+    var r=PLACEIDX.list[i], n=r.k, tier;
+    if(hit && r===hit) continue;
+    if(n===q) tier=0;
+    else if(n.indexOf(q)===0) tier=1;
+    else if(n.indexOf(q)>0) tier=2;
+    // 縮寫通常從頭開始縮（圓山飯店 <- 圓山大飯店），首字相同的排前面
+    else if(n.length<=q.length*2+6 && isSubseq(q,n)) tier = (n[0]===q[0]) ? 3 : 4;
+    else continue;
+    cands.push([tier, -r.w, n.length-q.length, r]);
+  }
+  cands.sort(function(a,b){ return a[0]-b[0] || a[1]-b[1] || a[2]-b[2]; });
+  for(var j=0;j<cands.length && out.length<limit;j++) out.push({tier:cands[j][0], p:cands[j][3]});
+  return out;
+}
+function asLandmark(hits){
+  var p = hits[0].p;
+  return {lat:p.y, lon:p.x, level:"landmark", landmark:true, tier:hits[0].tier,
+          matched: p.n + (p.a ? "（"+p.a+"）" : ""),
+          alternatives: hits.slice(1).map(function(h){ return h.p.n; })};
+}
+var ADDRESSY = /[0-9]+\s*(號|巷|弄|段)|(路|街|大道)$|(路|街|大道)[0-9]/;
+function locate(text){
+  var t = halfwidth(text).replace(/\s+/g,"");
+  if(ADDRESSY.test(t)){
+    var r = geocode(text);
+    if(!r.error) return r;
+    var h = placeSearch(text);
+    return h.length ? asLandmark(h) : r;
+  }
+  var hits = placeSearch(text);
+  if(hits.length) return asLandmark(hits);
+  if(LANDMARKS[t]){                       // places.js 沒載到時的後備
+    var g = geocode(LANDMARKS[t]);
+    if(!g.error){ g.matched = text+"（"+g.matched+"）"; g.landmark = true; }
+    return g;
+  }
+  return geocode(text);
+}
+function label(di, ri, lane, num){
+  var s = "臺北市" + GEOIDX.g.districts[di] + GEOIDX.g.roads[ri];
+  if(lane) s += lane + "巷";
+  if(num!=null) s += num + "號";
+  return s;
+}
+
+/* ========== 排名 ========== */
+function activeFilters(){
+  return {
+    brands: [document.getElementById("fDodo").checked,
+             document.getElementById("fTonlin").checked],
+    hourly: document.getElementById("fHourly").checked,
+    suv: document.getElementById("fSuv").checked
+  };
+}
+function nearest(lat, lon, n){
+  var f=activeFilters(), rows=[];
+  window.LOTS.lots.forEach(function(l){
+    if(!f.brands[l.b]) return;
+    if(f.hourly && l.t===0) return;
+    if(f.suv && l.s!==1) return;
+    rows.push({l:l, m:Math.round(haversine(lat,lon,l.y,l.x))});
+  });
+  rows.sort(function(a,b){ return a.m-b.m; });
+  return rows.slice(0,n);
+}
+
+/* ========== 診斷紀錄（只存在本機瀏覽器） ========== */
+var LOGKEY="tpk.log.v1", LOGMAX=300;
+var FLAG_TEXT={fail:"查不到", low_precision:"定位粗略", fuzzy:"模糊命中",
+               far:"場站偏遠", no_lots:"篩掉了", marked_wrong:"標為錯誤"};
+function logRead(){
+  try{ return JSON.parse(localStorage.getItem(LOGKEY) || "[]"); }
+  catch(e){ return []; }
+}
+function logWrite(rows){
+  try{ localStorage.setItem(LOGKEY, JSON.stringify(rows.slice(-LOGMAX))); }
+  catch(e){ /* 無痕模式或空間不足：記不了就算了，不影響查詢 */ }
+}
+function localIso(){
+  // 用本機時間（含時差）記時間戳，跟 CLI 的格式一致，log_report.py 才讀得懂
+  var d=new Date(), p=function(n){ return (n<10?"0":"")+n; };
+  var off=-d.getTimezoneOffset(), sg=off>=0?"+":"-", a=Math.abs(off);
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+
+         p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds())+
+         sg+p(Math.floor(a/60))+":"+p(a%60);
+}
+function logAdd(q, g, rows, ms){
+  var rec={ts:localIso(), q:q, ms:ms, client:"web",
+           filters:{brand:(document.getElementById("fDodo").checked?"":"no-dodo")+
+                          (document.getElementById("fTonlin").checked?"":"/no-tonlin"),
+                    suv:document.getElementById("fSuv").checked,
+                    include_monthly:!document.getElementById("fHourly").checked}};
+  if(g.error){ rec.ok=false; rec.error=g.error; }
+  else{
+    rec.ok=true; rec.mode=(g.level==="landmark"?"landmark":"address");
+    rec.level=g.level; rec.tier=g.tier; rec.matched=g.matched;
+    rec.lat=g.lat; rec.lon=g.lon; rec.alts=g.alternatives||[];
+    rec.n_results=rows.length;
+    if(rows.length) rec.top={brand:window.LOTS.brands[rows[0].l.b],
+                             name:rows[0].l.n, m:rows[0].m};
+  }
+  rec.marked_wrong=false;
+  rec.flags=logFlags(rec);
+  var all=logRead(); all.push(rec); logWrite(all);
+  renderLog();
+  return rec;
+}
+function logFlags(r){
+  var f=[];
+  if(!r.ok){ f.push("fail"); return f; }
+  if(r.level==="road" || r.level==="district") f.push("low_precision");
+  if(r.mode==="landmark" && (r.tier||0)>=3) f.push("fuzzy");
+  if(!r.n_results) f.push("no_lots");
+  else if(r.top && r.top.m>800) f.push("far");
+  if(r.marked_wrong) f.push("marked_wrong");
+  return f;
+}
+function markWrong(btn){
+  var all=logRead();
+  if(!all.length) return;
+  all[all.length-1].marked_wrong=true;
+  all[all.length-1].flags=logFlags(all[all.length-1]);
+  logWrite(all);
+  btn.disabled=true;
+  btn.textContent="已記下這筆不對，謝謝";
+  renderLog();
+}
+function renderLog(){
+  var sec=document.getElementById("logsec");
+  if(!sec) return;
+  var all=logRead();
+  sec.hidden = all.length===0;
+  if(!all.length) return;
+  var c={}, fails=0;
+  all.forEach(function(r){
+    if(!r.ok) fails++;
+    (r.flags||[]).forEach(function(f){ c[f]=(c[f]||0)+1; });
+  });
+  var stats=['<span>共 <b>'+all.length+'</b> 筆</span>',
+             '<span>失敗 <b>'+fails+'</b></span>'];
+  Object.keys(c).forEach(function(f){
+    if(f!=="fail") stats.push('<span>'+esc(FLAG_TEXT[f]||f)+' <b>'+c[f]+'</b></span>');
+  });
+  document.getElementById("logstats").innerHTML=stats.join("");
+  document.getElementById("logrows").innerHTML=all.slice(-40).reverse().map(function(r){
+    var t=r.ts ? r.ts.slice(5,16).replace("T"," ") : "";
+    return '<div class="logrow"><time>'+esc(t)+'</time>'+
+      '<span class="lq">'+esc(r.q)+'</span>'+
+      '<span class="lm">'+esc(r.ok ? (r.matched||"")+(r.top?("　→ "+r.top.name+" "+r.top.m+"m"):"")
+                                   : r.error||"")+'</span>'+
+      (r.flags||[]).map(function(f){
+        return '<span class="lf lf-'+f+'">'+esc(FLAG_TEXT[f]||f)+'</span>'; }).join("")+
+      '</div>';
+  }).join("");
+}
+
+/* ========== 畫面 ========== */
+function tags(l){
+  var t=[];
+  t.push('<span class="tag brand-'+l.b+'">'+esc(window.LOTS.brands[l.b])+'</span>');
+  if(l.c) t.push('<span class="tag">小型車 '+l.c+' 格</span>');
+  if(l.t===0) t.push('<span class="tag warn">純月租場</span>');
+  if(l.s===1) t.push('<span class="tag good">可停休旅車</span>');
+  else if(l.s===0) t.push('<span class="tag bad">車高限 '+l.m+' m</span>');
+  if(l.e) t.push('<span class="tag good">充電樁</span>');
+  if(l.h) t.push('<span class="tag">'+esc(hours(l.h))+'</span>');
+  return t.join("");
+}
+function hours(h){
+  if(/^00:00:00-23:59:59$/.test(h) || /^24H/.test(h)) return "24 小時";
+  return h.slice(0,22);
+}
+function mapsUrl(l){
+  return "https://www.google.com/maps/search/?api=1&query="+l.y+","+l.x;
+}
+function render(query, g){
+  var out=document.getElementById("out");
+  if(g.error){
+    out.innerHTML = '<div class="err"><b>找不到「'+esc(query)+'」</b>'+
+      '<div class="hint">'+esc(g.error)+
+      ' 可以改打地標名（美術館、圓山飯店、台北車站…）或完整門牌'+
+      '（例：大安區信義路4段236號）。</div></div>';
+    draw(null, []);
+    return [];
+  }
+  var rows = nearest(g.lat, g.lon, 6);
+  if(!rows.length){
+    out.innerHTML = '<div class="err"><b>沒有符合條件的場站</b>'+
+      '<div class="hint">把上面的篩選條件放寬一點再試。</div></div>';
+    draw(g, []);
+    return [];
+  }
+  var top = rows[0], l = top.l;
+  var html = '<div class="answer"><div class="answer-top">'+
+    '<div class="dist-block"><div class="dist-num">'+top.m+
+      '<span class="dist-unit">m</span></div>'+
+      '<div class="dist-sub">步行約 '+(top.m/80).toFixed(1)+' 分</div></div>'+
+    '<div class="answer-body">'+
+      '<h3 class="answer-name">'+esc(window.LOTS.brands[l.b])+' '+esc(l.n)+'</h3>'+
+      '<p class="answer-addr">'+esc(l.a)+'</p>'+
+      '<div class="facts">'+tags(l)+'</div>'+
+      (l.f ? '<div class="fee">臨停 '+esc(l.f)+'</div>' : '')+
+      '<a class="navlink" href="'+mapsUrl(l)+'" target="_blank" rel="noopener">'+
+        '在 Google 地圖開啟導航 ↗</a>'+
+      '　<button class="wrongbtn" id="wrongBtn">這個結果不對</button>'+
+    '</div></div>'+
+    '<div class="locline"><span class="pill '+
+      (g.level==="door"||g.level==="landmark"?"p1":"p2")+'">'+
+      esc(LEVELS[g.level])+'</span><span>'+esc(g.matched)+'</span>'+
+      '<span>'+g.lat.toFixed(6)+', '+g.lon.toFixed(6)+'</span></div>'+
+    ((g.alternatives && g.alternatives.length)
+      ? '<div class="alts">也可能是：'+g.alternatives.map(function(a){
+          return '<button class="chip" data-q="'+esc(a)+'">'+esc(a)+'</button>';
+        }).join("")+'</div>'
+      : '')+
+    '</div>';
+
+  html += '<div class="runners">';
+  rows.slice(1).forEach(function(r,i){
+    html += '<div class="runner">'+
+      '<div class="rank">'+r.m+'<small>'+(i+2)+' 順位</small></div>'+
+      '<div><div class="nm">'+esc(window.LOTS.brands[r.l.b])+' '+esc(r.l.n)+'</div>'+
+        '<div class="ad">'+esc(r.l.a)+(r.l.c?'　小型車 '+r.l.c+' 格':'')+
+        (r.l.t===0?'　<span style="color:var(--warn)">純月租</span>':'')+
+        (r.l.s===0?'　<span style="color:var(--bad)">車高限 '+r.l.m+'m</span>':'')+
+        '</div></div>'+
+      '<div class="rt">步行 '+(r.m/80).toFixed(1)+' 分<br>'+
+        '<a href="'+mapsUrl(r.l)+'" target="_blank" rel="noopener">導航 ↗</a></div>'+
+      '</div>';
+  });
+  html += '</div>';
+  out.innerHTML = html;
+  draw(g, rows.slice(0,3));
+  return rows;
+}
+
+/* ========== 分布圖 ========== */
+var MAPSTATE={origin:null, top:[]};
+function draw(origin, top){
+  MAPSTATE = {origin:origin, top:top};
+  paint();
+}
+function css(name){
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+function paint(){
+  var cv=document.getElementById("map");
+  if(!cv || !window.LOTS) return;
+  var lots=window.LOTS.lots;
+  var box=cv.parentNode.getBoundingClientRect();
+  var w=Math.max(320, Math.floor(box.width)-20), h=Math.round(w*0.62);
+  var dpr=window.devicePixelRatio||1;
+  cv.width=w*dpr; cv.height=h*dpr; cv.style.height=h+"px";
+  var g=cv.getContext("2d");
+  g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,w,h);
+
+  var ys=lots.map(function(l){return l.y;}), xs=lots.map(function(l){return l.x;});
+  if(MAPSTATE.origin){ ys.push(MAPSTATE.origin.lat); xs.push(MAPSTATE.origin.lon); }
+  var y0=Math.min.apply(null,ys), y1=Math.max.apply(null,ys);
+  var x0=Math.min.apply(null,xs), x1=Math.max.apply(null,xs);
+  var pad=26, kx=(x1-x0)||1, ky=(y1-y0)||1;
+  var scale=Math.min((w-pad*2)/kx, (h-pad*2)/(ky/Math.cos(25.05*Math.PI/180)));
+  function px(lon){ return pad + (lon-x0)*scale + ((w-pad*2)-kx*scale)/2; }
+  function py(lat){
+    var sy=scale/Math.cos(25.05*Math.PI/180);
+    return h - pad - (lat-y0)*sy - ((h-pad*2)-ky*sy)/2;
+  }
+
+  g.strokeStyle=css("--line-soft"); g.lineWidth=1;
+  for(var i=0;i<=6;i++){
+    var gy=pad+(h-pad*2)*i/6;
+    g.beginPath(); g.moveTo(pad,gy); g.lineTo(w-pad,gy); g.stroke();
+  }
+  for(var j=0;j<=8;j++){
+    var gx=pad+(w-pad*2)*j/8;
+    g.beginPath(); g.moveTo(gx,pad); g.lineTo(gx,h-pad); g.stroke();
+  }
+
+  var dc={};
+  lots.forEach(function(l){
+    (dc[l.d]=dc[l.d]||[]).push(l);
+  });
+  g.font="500 11px "+(css("--body")||"sans-serif");
+  g.fillStyle=css("--muted"); g.textAlign="center";
+  Object.keys(dc).forEach(function(d){
+    var a=dc[d], sy=0, sx=0;
+    a.forEach(function(l){ sy+=l.y; sx+=l.x; });
+    g.fillText(d, px(sx/a.length), py(sy/a.length)-13);
+  });
+
+  var c0=css("--dodo"), c1=css("--tonlin");
+  lots.forEach(function(l){
+    var r=3.1+Math.min(5.4, Math.sqrt(l.c||1)/5.2);
+    g.beginPath(); g.arc(px(l.x), py(l.y), r, 0, Math.PI*2);
+    g.fillStyle=(l.b===0?c0:c1); g.globalAlpha=.62; g.fill();
+    g.globalAlpha=1;
+  });
+
+  if(MAPSTATE.origin){
+    var ox=px(MAPSTATE.origin.lon), oy=py(MAPSTATE.origin.lat);
+    g.strokeStyle=css("--accent"); g.lineWidth=1.4; g.setLineDash([4,3]);
+    MAPSTATE.top.forEach(function(r){
+      g.beginPath(); g.moveTo(ox,oy); g.lineTo(px(r.l.x), py(r.l.y)); g.stroke();
+    });
+    g.setLineDash([]);
+    MAPSTATE.top.forEach(function(r){
+      g.beginPath(); g.arc(px(r.l.x), py(r.l.y), 6.5, 0, Math.PI*2);
+      g.strokeStyle=css("--accent"); g.lineWidth=1.8; g.stroke();
+    });
+    g.beginPath(); g.arc(ox,oy,6,0,Math.PI*2);
+    g.fillStyle=css("--accent"); g.fill();
+    g.beginPath(); g.arc(ox,oy,11,0,Math.PI*2);
+    g.strokeStyle=css("--accent"); g.lineWidth=1.6; g.globalAlpha=.5; g.stroke();
+    g.globalAlpha=1;
+  }
+}
+
+/* ========== 全部場站表 ========== */
+function renderTable(){
+  var d=document.getElementById("selDist").value;
+  var b=document.getElementById("selBrand").value;
+  var q=document.getElementById("find").value.trim();
+  var rows=window.LOTS.lots.filter(function(l){
+    if(d && l.d!==d) return false;
+    if(b!=="" && String(l.b)!==b) return false;
+    if(q && (l.n+l.a).indexOf(q)<0) return false;
+    return true;
+  });
+  rows.sort(function(a,b2){
+    return a.d===b2.d ? (a.b-b2.b || a.n.localeCompare(b2.n,"zh-Hant"))
+                      : DISTRICTS.indexOf(a.d)-DISTRICTS.indexOf(b2.d);
+  });
+  document.getElementById("tbody").innerHTML = rows.map(function(l){
+    var cond=[];
+    if(l.t===0) cond.push('<span style="color:var(--warn)">純月租</span>');
+    if(l.s===1) cond.push("可停休旅車");
+    else if(l.s===0) cond.push('<span style="color:var(--bad)">限 '+l.m+'m</span>');
+    if(l.e) cond.push("充電樁");
+    return '<tr><td class="nm"><span class="bdot b'+l.b+'"></span>'+esc(l.n)+'</td>'+
+      '<td>'+esc(l.d)+'</td>'+
+      '<td><a href="'+mapsUrl(l)+'" target="_blank" rel="noopener" '+
+        'style="color:inherit;text-decoration:none">'+esc(l.a)+'</a></td>'+
+      '<td class="num">'+(l.c||"—")+'</td>'+
+      '<td>'+cond.join("・")+'</td></tr>';
+  }).join("");
+  document.getElementById("tcount").textContent =
+    "顯示 "+rows.length+" / "+window.LOTS.count+" 個場站";
+}
+
+/* ========== 啟動 ========== */
+function boot(){
+  if(!window.LOTS || !window.GEO){
+    setTimeout(boot, 120); return;
+  }
+  buildIndex();
+  buildPlaces();
+  var L=window.LOTS;
+  document.getElementById("meta").textContent =
+    L.count + " 場站 · 嘟嘟房 " + L.lots.filter(function(l){return l.b===0;}).length +
+    " · 台灣聯通 " + L.lots.filter(function(l){return l.b===1;}).length +
+    " · 門牌 173,807 點" +
+    (PLACEIDX ? " · 地標 " + PLACEIDX.list.length.toLocaleString() + " 個" : "");
+  document.getElementById("n0").textContent = L.lots.filter(function(l){return l.b===0;}).length;
+  document.getElementById("n1").textContent = L.lots.filter(function(l){return l.b===1;}).length;
+  document.getElementById("cityupd").textContent =
+    L.city_data_updated ? "（" + L.city_data_updated + "）" : "";
+
+  document.getElementById("examples").innerHTML = EXAMPLES.map(function(e){
+    return '<button class="chip" data-q="'+esc(e)+'">'+esc(e)+'</button>';
+  }).join("");
+  function chipClick(ev){
+    var b=ev.target.closest(".chip");
+    if(!b) return;
+    document.getElementById("q").value=b.dataset.q;
+    run();
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+  document.getElementById("examples").addEventListener("click", chipClick);
+  document.getElementById("out").addEventListener("click", chipClick);
+
+  var sel=document.getElementById("selDist");
+  sel.innerHTML = '<option value="">全部行政區</option>' +
+    DISTRICTS.map(function(d){
+      var n=L.lots.filter(function(l){return l.d===d;}).length;
+      return '<option value="'+d+'">'+d+'（'+n+'）</option>';
+    }).join("");
+
+  document.getElementById("go").addEventListener("click", run);
+  document.getElementById("q").addEventListener("keydown", function(e){
+    if(e.key==="Enter") run();
+  });
+  ["fDodo","fTonlin","fHourly","fSuv"].forEach(function(id){
+    document.getElementById(id).addEventListener("change", function(){
+      if(document.getElementById("q").value.trim()) run();
+    });
+  });
+  ["selDist","selBrand"].forEach(function(id){
+    document.getElementById(id).addEventListener("change", renderTable);
+  });
+  document.getElementById("find").addEventListener("input", renderTable);
+
+  document.getElementById("out").innerHTML =
+    '<div class="loading">輸入地址或按上面的範例，立刻算出最近的場站。</div>';
+  document.getElementById("mapsec").hidden=false;
+  document.getElementById("listsec").hidden=false;
+  renderTable();
+  renderLog();
+  document.getElementById("logCopy").addEventListener("click", function(){
+    var txt=logRead().map(function(r){ return JSON.stringify(r); }).join(String.fromCharCode(10));
+    var hint=document.getElementById("loghint");
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){
+        hint.textContent="已複製 "+logRead().length+" 筆，貼成 queries.jsonl 後跑 tools/log_report.py --file";
+      }, function(){ hint.textContent="複製失敗，請手動選取下方清單"; });
+    } else {
+      hint.textContent="這個瀏覽器不支援一鍵複製，請手動選取";
+    }
+  });
+  document.getElementById("logClear").addEventListener("click", function(){
+    try{ localStorage.removeItem(LOGKEY); }catch(e){}
+    document.getElementById("loghint").textContent="已清空";
+    renderLog();
+  });
+  paint();
+  window.addEventListener("resize", paint);
+  if(window.matchMedia) {
+    var mq=window.matchMedia("(prefers-color-scheme: dark)");
+    if(mq.addEventListener) mq.addEventListener("change", paint);
+  }
+}
+function run(){
+  var q=document.getElementById("q").value.trim();
+  if(!q) return;
+  var t0=(window.performance && performance.now) ? performance.now() : 0;
+  var g=locate(q);
+  var rows=render(q, g) || [];
+  var ms=t0 ? Math.round(performance.now()-t0) : null;
+  logAdd(q, g, rows, ms);
+  var wb=document.getElementById("wrongBtn");
+  if(wb) wb.addEventListener("click", function(){ markWrong(wb); });
+}
+boot();
+</script>
