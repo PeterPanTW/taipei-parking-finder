@@ -1,5 +1,8 @@
 # 台北市 嘟嘟房 / 台灣聯通 最近停車場查詢系統
 
+**線上版（任何人都能用，不必登入）→ https://peterpantw.github.io/taipei-parking-finder/**
+原始碼：https://github.com/PeterPanTW/taipei-parking-finder
+
 給一個地址（或地標），回答「哪個停車場最近」。
 全程離線定位（不需要任何 API key、不需要 Google 金鑰），行車距離與即時空位才會連網。
 
@@ -223,23 +226,34 @@ find_parking.py             對 232 個場站算 haversine 直線距離 → 排�
   預設只算直線（毫秒級），`--route` 時才連網，而且先用直線篩掉不可能的候選。
 - **預設排除純月租場。** 臨時要停車的人停不進去，列出來只會誤導。
 
-## 6. 網頁版
+## 6. 網頁版與公開發佈
 
-同一套邏輯做成單頁網站，手機也能用，已發佈為 Artifact：
+同一套邏輯做成單頁網站，手機也能用。兩個地方都有，內容相同：
 
-**https://claude.ai/code/artifact/c7686413-229c-41f2-8a8f-a8f55b1d748d**
+| 版本 | 網址 | 誰能看 |
+|---|---|---|
+| **GitHub Pages（公開）** | https://peterpantw.github.io/taipei-parking-finder/ | 任何拿到連結的人，不必登入 |
+| Claude Artifact（私人） | https://claude.ai/code/artifact/c7686413-229c-41f2-8a8f-a8f55b1d748d | 只有你，除非你主動分享 |
 
 門牌索引與地標索引都壓成 JS 內建在頁面裡，所以查詢一樣不連網、不需要金鑰。
 地標查詢（美術館、圓山飯店…）與 CLI 用同一套比對規則。
 頁面另含全市分布圖與 232 個場站的可篩選清單。
 網頁版沒有 `--route` 行車距離、即時空位與 Google 補充層（那三項要連外部 API）。
 
+### 更新線上版
+
 ```bash
-python tools/build_web_index.py     # 重建 web/lots.js、web/places.js、web/geo.js
+python tools/deploy_pages.py --rebuild -m "更新場站資料"
 ```
 
-更新網頁版：重跑上面這行，再把 `web/index.html` 連同三個 `.js`
-發佈到同一個 Artifact 網址。
+這行會：重建 `web/*.js` → 同步到本機倉庫 `~/gh/taipei-parking-finder`
+→ commit → push。GitHub Pages 約 1 分鐘後自動更新，網址不變。
+
+倉庫刻意放在雲端硬碟**外面**，因為 Google Drive 的同步程式會干擾 `.git`。
+`--no-push` 可以只同步不推，`--repo` 可指定別的位置。
+
+**日誌不會進版控**（`.gitignore` 排除 `logs/`），金鑰檔 `google_api_key.txt` 也排除。
+`data/geocode.sqlite`（29MB）與 `data/cache/` 可重建，一樣不上傳。
 
 ## 7. 檔案
 
@@ -266,7 +280,18 @@ web/geo.js, web/lots.js, web/places.js
 logs/                       查詢紀錄、錯誤、建檔紀錄（見第 4.5 節）
 ```
 
-## 8. 已知限制
+## 8. 授權與出處
+
+程式碼 MIT。資料各有授權，公開散布時必須保留出處（倉庫內 `ATTRIBUTION.md` 有完整版）：
+
+- **地標索引**衍生自 OpenStreetMap，© OpenStreetMap 貢獻者，依 **ODbL 1.0** 授權。
+  這是 ODbL 定義下的 Derivative Database，再散布必須維持同樣授權並標示出處。
+- **門牌座標、停車場開放資料**依「政府資料開放授權條款第 1 版」使用。
+- 嘟嘟房、台灣聯通的場站資訊取自其官方網站公開頁面。
+
+本專案為民間自製工具，與上述單位均無隸屬關係；費率以現場公告為準。
+
+## 9. 已知限制
 
 - **只涵蓋臺北市。** 輸入新北市等地址會明確告知不在範圍。要擴充到新北，需另外下載
   新北市門牌檔並在 `addrlib.py` 加上行政區代碼。
