@@ -261,43 +261,6 @@ td.nm{font-weight:500}
 .b0{background:var(--dodo)} .b1{background:var(--tonlin)}
 .count{font-family:var(--mono); font-size:12.5px; color:var(--muted); margin-top:8px}
 
-/* ---------- log panel ---------- */
-.logbox{
-  background:var(--surface); border:1px solid var(--line);
-  border-radius:var(--radius); padding:14px 16px;
-}
-.logstats{
-  display:flex; gap:16px; flex-wrap:wrap; font-size:13px; color:var(--ink-2);
-  font-family:var(--mono); padding-bottom:10px; border-bottom:1px solid var(--line-soft);
-}
-.logstats b{font-weight:600; color:var(--ink)}
-.logrows{max-height:230px; overflow:auto; margin:10px 0 12px; font-size:12.5px}
-.logrow{
-  display:flex; gap:10px; align-items:baseline; padding:3px 0;
-  border-bottom:1px solid var(--line-soft);
-}
-.logrow:last-child{border-bottom:0}
-.logrow time{font-family:var(--mono); color:var(--muted); font-size:11.5px; flex:0 0 78px}
-.logrow .lq{font-weight:500; flex:0 0 auto}
-.logrow .lm{color:var(--muted); flex:1 1 auto; overflow:hidden; text-overflow:ellipsis;
-  white-space:nowrap}
-.lf{
-  font-family:var(--mono); font-size:10.5px; letter-spacing:.02em;
-  border:1px solid currentColor; border-radius:2px; padding:0 4px; flex:0 0 auto;
-}
-.lf-fail{color:var(--bad)} .lf-fuzzy{color:var(--warn)}
-.lf-low_precision{color:var(--warn)} .lf-far{color:var(--muted)}
-.lf-no_lots{color:var(--muted)} .lf-marked_wrong{color:var(--bad)}
-.logbtns{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
-.loghint{font-size:12px; color:var(--muted)}
-.wrongbtn{
-  background:none; border:0; padding:0; cursor:pointer;
-  font-family:var(--body); font-size:12.5px; color:var(--muted);
-  text-decoration:underline; text-underline-offset:2px;
-}
-.wrongbtn:hover{color:var(--bad)}
-.wrongbtn[disabled]{color:var(--bad); text-decoration:none; cursor:default}
-
 /* ---------- method ---------- */
 .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:1px;
   background:var(--line-soft); border:1px solid var(--line); border-radius:var(--radius);
@@ -381,23 +344,6 @@ footer a:hover{color:var(--accent)}
         <span><i style="background:var(--tonlin)"></i>台灣聯通 <b id="n1">—</b></span>
         <span><i style="background:var(--accent)"></i>你查的位置</span>
         <span>圓點大小 ∝ 小型車位數</span>
-      </div>
-    </div>
-  </section>
-
-  <section id="logsec" hidden>
-    <h2>診斷紀錄</h2>
-    <p class="sec-note">
-      查詢紀錄只存在你這台裝置的瀏覽器裡，不會送到任何地方。把它複製出來交給
-      <code>tools/log_report.py</code>，就能看出哪些地標該補、哪些地區沒場站。
-    </p>
-    <div class="logbox">
-      <div class="logstats" id="logstats"></div>
-      <div class="logrows" id="logrows"></div>
-      <div class="logbtns">
-        <button class="chip" id="logCopy">複製成 JSONL</button>
-        <button class="chip" id="logClear">清空紀錄</button>
-        <span class="loghint" id="loghint"></span>
       </div>
     </div>
   </section>
@@ -799,96 +745,6 @@ function nearest(lat, lon, n){
   return rows.slice(0,n);
 }
 
-/* ========== 診斷紀錄（只存在本機瀏覽器） ========== */
-var LOGKEY="tpk.log.v1", LOGMAX=300;
-var FLAG_TEXT={fail:"查不到", low_precision:"定位粗略", fuzzy:"模糊命中",
-               far:"場站偏遠", no_lots:"篩掉了", marked_wrong:"標為錯誤"};
-function logRead(){
-  try{ return JSON.parse(localStorage.getItem(LOGKEY) || "[]"); }
-  catch(e){ return []; }
-}
-function logWrite(rows){
-  try{ localStorage.setItem(LOGKEY, JSON.stringify(rows.slice(-LOGMAX))); }
-  catch(e){ /* 無痕模式或空間不足：記不了就算了，不影響查詢 */ }
-}
-function localIso(){
-  // 用本機時間（含時差）記時間戳，跟 CLI 的格式一致，log_report.py 才讀得懂
-  var d=new Date(), p=function(n){ return (n<10?"0":"")+n; };
-  var off=-d.getTimezoneOffset(), sg=off>=0?"+":"-", a=Math.abs(off);
-  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+
-         p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds())+
-         sg+p(Math.floor(a/60))+":"+p(a%60);
-}
-function logAdd(q, g, rows, ms){
-  var rec={ts:localIso(), q:q, ms:ms, client:"web",
-           filters:{brand:(document.getElementById("fDodo").checked?"":"no-dodo")+
-                          (document.getElementById("fTonlin").checked?"":"/no-tonlin"),
-                    suv:document.getElementById("fSuv").checked,
-                    include_monthly:!document.getElementById("fHourly").checked}};
-  if(g.error){ rec.ok=false; rec.error=g.error; }
-  else{
-    rec.ok=true; rec.mode=(g.level==="landmark"?"landmark":"address");
-    rec.level=g.level; rec.tier=g.tier; rec.matched=g.matched;
-    rec.lat=g.lat; rec.lon=g.lon; rec.alts=g.alternatives||[];
-    rec.n_results=rows.length;
-    if(rows.length) rec.top={brand:window.LOTS.brands[rows[0].l.b],
-                             name:rows[0].l.n, m:rows[0].m};
-  }
-  rec.marked_wrong=false;
-  rec.flags=logFlags(rec);
-  var all=logRead(); all.push(rec); logWrite(all);
-  renderLog();
-  return rec;
-}
-function logFlags(r){
-  var f=[];
-  if(!r.ok){ f.push("fail"); return f; }
-  if(r.level==="road" || r.level==="district") f.push("low_precision");
-  if(r.mode==="landmark" && (r.tier||0)>=3) f.push("fuzzy");
-  if(!r.n_results) f.push("no_lots");
-  else if(r.top && r.top.m>800) f.push("far");
-  if(r.marked_wrong) f.push("marked_wrong");
-  return f;
-}
-function markWrong(btn){
-  var all=logRead();
-  if(!all.length) return;
-  all[all.length-1].marked_wrong=true;
-  all[all.length-1].flags=logFlags(all[all.length-1]);
-  logWrite(all);
-  btn.disabled=true;
-  btn.textContent="已記下這筆不對，謝謝";
-  renderLog();
-}
-function renderLog(){
-  var sec=document.getElementById("logsec");
-  if(!sec) return;
-  var all=logRead();
-  sec.hidden = all.length===0;
-  if(!all.length) return;
-  var c={}, fails=0;
-  all.forEach(function(r){
-    if(!r.ok) fails++;
-    (r.flags||[]).forEach(function(f){ c[f]=(c[f]||0)+1; });
-  });
-  var stats=['<span>共 <b>'+all.length+'</b> 筆</span>',
-             '<span>失敗 <b>'+fails+'</b></span>'];
-  Object.keys(c).forEach(function(f){
-    if(f!=="fail") stats.push('<span>'+esc(FLAG_TEXT[f]||f)+' <b>'+c[f]+'</b></span>');
-  });
-  document.getElementById("logstats").innerHTML=stats.join("");
-  document.getElementById("logrows").innerHTML=all.slice(-40).reverse().map(function(r){
-    var t=r.ts ? r.ts.slice(5,16).replace("T"," ") : "";
-    return '<div class="logrow"><time>'+esc(t)+'</time>'+
-      '<span class="lq">'+esc(r.q)+'</span>'+
-      '<span class="lm">'+esc(r.ok ? (r.matched||"")+(r.top?("　→ "+r.top.name+" "+r.top.m+"m"):"")
-                                   : r.error||"")+'</span>'+
-      (r.flags||[]).map(function(f){
-        return '<span class="lf lf-'+f+'">'+esc(FLAG_TEXT[f]||f)+'</span>'; }).join("")+
-      '</div>';
-  }).join("");
-}
-
 /* ========== 畫面 ========== */
 function tags(l){
   var t=[];
@@ -943,7 +799,6 @@ function render(query, g){
       (l.f ? '<div class="fee">臨停 '+esc(l.f)+'</div>' : '')+
       '<a class="navlink" href="'+mapsUrl(l)+'" target="_blank" rel="noopener">'+
         '在 Google 地圖開啟導航 ↗</a>'+
-      '　<button class="wrongbtn" id="wrongBtn">這個結果不對</button>'+
     '</div></div>'+
     '<div class="locline"><span class="pill '+
       (g.level==="door"||g.level==="landmark"?"p1":"p2")+'">'+
@@ -1146,23 +1001,6 @@ function boot(){
   document.getElementById("mapsec").hidden=false;
   document.getElementById("listsec").hidden=false;
   renderTable();
-  renderLog();
-  document.getElementById("logCopy").addEventListener("click", function(){
-    var txt=logRead().map(function(r){ return JSON.stringify(r); }).join(String.fromCharCode(10));
-    var hint=document.getElementById("loghint");
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(txt).then(function(){
-        hint.textContent="已複製 "+logRead().length+" 筆，貼成 queries.jsonl 後跑 tools/log_report.py --file";
-      }, function(){ hint.textContent="複製失敗，請手動選取下方清單"; });
-    } else {
-      hint.textContent="這個瀏覽器不支援一鍵複製，請手動選取";
-    }
-  });
-  document.getElementById("logClear").addEventListener("click", function(){
-    try{ localStorage.removeItem(LOGKEY); }catch(e){}
-    document.getElementById("loghint").textContent="已清空";
-    renderLog();
-  });
   paint();
   window.addEventListener("resize", paint);
   if(window.matchMedia) {
@@ -1173,13 +1011,7 @@ function boot(){
 function run(){
   var q=document.getElementById("q").value.trim();
   if(!q) return;
-  var t0=(window.performance && performance.now) ? performance.now() : 0;
-  var g=locate(q);
-  var rows=render(q, g) || [];
-  var ms=t0 ? Math.round(performance.now()-t0) : null;
-  logAdd(q, g, rows, ms);
-  var wb=document.getElementById("wrongBtn");
-  if(wb) wb.addEventListener("click", function(){ markWrong(wb); });
+  render(q, locate(q));
 }
 boot();
 </script>
