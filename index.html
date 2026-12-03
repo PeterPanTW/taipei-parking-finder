@@ -906,7 +906,13 @@ function hours(h){
   return h.slice(0,22);
 }
 function mapsUrl(l){
-  return "https://www.google.com/maps/search/?api=1&query="+l.y+","+l.x;
+  // q=名稱@緯度,經度：Google 舊版但至今仍支援的寫法，精確座標不打折，
+  // 點開後地圖上顯示的也是場站名稱而不是一串看不懂的經緯度數字。
+  // 進去後還要再點一次「路線」才會開始導航——Google 目前的官方 URL API
+  // 沒有「精確座標+自訂標籤」一步到位的參數，要做到得先用 Places API
+  // 查出 place_id，那就得要金鑰了。
+  var name = window.LOTS.brands[l.b]+" "+l.n;
+  return "https://www.google.com/maps?q="+encodeURIComponent(name+"@"+l.y+","+l.x);
 }
 function render(query, g){
   var out=document.getElementById("out");

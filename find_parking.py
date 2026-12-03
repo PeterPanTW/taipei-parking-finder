@@ -20,6 +20,7 @@ import os
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -37,6 +38,19 @@ TONLIN_ORIGIN = "https://www.taiwan-parking.com.tw"
 OSRM = "https://router.project-osrm.org/table/v1/driving/"
 WALK_MPM = 80.0          # 步行速度：80 公尺/分鐘
 ROUTE_CANDIDATES = 3     # --route 時先取直線前 top*N 名再用路網距離重排
+
+
+def google_maps_url(name, lat, lon):
+    """精確座標 + 自訂名稱的 Google 地圖連結。
+
+    用的是 Google 舊版但至今仍支援的 `q=名稱@緯度,經度` 寫法：既不犧牲座標精度
+    （不像查地址文字可能被 Google 配對到隔壁棟），開啟後地圖上顯示的也是我們
+    給的名稱而不是一串看不懂的經緯度數字。使用者可在地圖頁面裡再點一次
+    「路線」才會進入真正的導航模式；Google 目前的官方 URL API
+    （developers.google.com/maps/documentation/urls）沒有「精確座標+自訂標籤」
+    的對應參數，要做到同等效果得先用 Places API 查出 place_id，那就得要金鑰了。
+    """
+    return "https://www.google.com/maps?q=" + urllib.parse.quote("%s@%f,%f" % (name, lat, lon))
 
 
 def haversine(lat1, lon1, lat2, lon2):
@@ -243,7 +257,7 @@ def query(address, geocoder, lots, places, opt, live=None, curated=None):
         best = pick(opt.top)
     for l in best:
         l["walk_min"] = round(l["straight_m"] / WALK_MPM, 1)
-        l["map_url"] = "https://www.google.com/maps/search/?api=1&query=%f,%f" % (l["lat"], l["lon"])
+        l["map_url"] = google_maps_url("%s %s" % (l["brand"], l["name"]), l["lat"], l["lon"])
         if live:
             av = None
             if l["brand"] == "台灣聯通" and l.get("code"):
@@ -322,6 +336,8 @@ def fmt(res, opt):
             out.append("      營業 %s" % l["hours"][:40])
         if l.get("fee_hourly"):
             out.append("      臨停 %s" % l["fee_hourly"][:90])
+        if l.get("map_url"):
+            out.append("      地圖 %s" % l["map_url"])
     return "\n".join(out)
 
 
