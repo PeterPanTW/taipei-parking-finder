@@ -36,6 +36,7 @@ CITY_LIVE = "https://tcgbusfs.blob.core.windows.net/blobtcmsv/TCMSV_allavailable
 TONLIN_WS = "wss://www.taiwan-parking.com.tw/ada/public"
 TONLIN_ORIGIN = "https://www.taiwan-parking.com.tw"
 OSRM = "https://router.project-osrm.org/table/v1/driving/"
+NEARBY_M = 2000          # 這個直線距離內都沒有場站，就要特別標註
 WALK_MPM = 80.0          # 步行速度：80 公尺/分鐘
 ROUTE_CANDIDATES = 3     # --route 時先取直線前 top*N 名再用路網距離重排
 
@@ -243,6 +244,8 @@ def query(address, geocoder, lots, places, opt, live=None, curated=None):
         return {"query": address, "error": g["error"], "parsed": g.get("parsed")}
     origin = (g["lat"], g["lon"])
     pick = lambda n: rank(origin, lots, n, opt.brand, opt.all, opt.suv)
+    closest = pick(1)
+    none_nearby = bool(closest) and closest[0]["straight_m"] > NEARBY_M
     if opt.route:
         best = pick(max(opt.top * ROUTE_CANDIDATES, opt.top + 4))
         legs = osrm_table(origin, [(x["lat"], x["lon"]) for x in best])
@@ -273,6 +276,7 @@ def query(address, geocoder, lots, places, opt, live=None, curated=None):
             "precision_rank": g["rank"],
             "alternatives": g.get("alternatives", []),
             "flags": flags,
+            "none_within_2km": none_nearby,
             "results": best}
 
 
@@ -307,8 +311,12 @@ def fmt(res, opt):
               res["precision"])]
     if res.get("alternatives"):
         out.append("  也可能是：" + "、".join(res["alternatives"]))
-    if res.get("flags"):
-        out.append("  ⚑ " + "、".join(FLAG_TEXT.get(f, f) for f in res["flags"]))
+    far = res.get("none_within_2km")
+    shown = [f for f in res.get("flags") or [] if not (far and f == "far")]
+    if shown:
+        out.append("  ⚑ " + "、".join(FLAG_TEXT.get(f, f) for f in shown))
+    if far:
+        out.append("  ⚠ 2 公里內沒有符合條件的合約停車場，以下最靠近的場站全部都超過 2 公里")
     if not res["results"]:
         out.append("  找不到符合條件的停車場")
         return "\n".join(out)
@@ -324,6 +332,8 @@ def fmt(res, opt):
         if opt.live:
             av = l.get("available_car")
             tail += "｜空位 %s" % ("無資料" if av in (None, -9) else av)
+        if far:
+            tail += "｜> 2 公里"
         out.append("%s  —  %s" % (head, tail))
         line2 = "      %s" % l["address"]
         if l.get("car_space"):

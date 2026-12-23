@@ -206,6 +206,14 @@ button.go:hover{filter:brightness(1.08)}
   border-left:3px solid var(--warn); border-radius:var(--radius);
   padding:16px 20px; font-size:14.5px;
 }
+.farnote{
+  margin-top:22px; background:var(--surface); border:1px solid var(--warn);
+  border-radius:var(--radius); padding:14px 20px; font-size:14.5px;
+}
+.farnote b{color:var(--warn); font-size:16px}
+.farnote div{color:var(--ink-2); font-size:13.5px; margin-top:3px}
+.farnote + .answer{margin-top:14px}
+.runner .tag{white-space:nowrap}
 .err b{font-weight:700}
 .err .hint{color:var(--muted); font-size:13.5px; margin-top:6px}
 
@@ -770,6 +778,8 @@ function mapsUrl(l){
   var name = window.LOTS.brands[l.b]+" "+l.n;
   return "https://www.google.com/maps?q="+encodeURIComponent(name+"@"+l.y+","+l.x);
 }
+var NEARBY_M=2000;   // 這個直線距離內都沒有場站，就要特別標註
+
 function render(query, g){
   var out=document.getElementById("out");
   if(g.error){
@@ -788,14 +798,21 @@ function render(query, g){
     return [];
   }
   var top = rows[0], l = top.l;
-  var html = '<div class="answer"><div class="answer-top">'+
+  var isFar = top.m > NEARBY_M;
+  var farTag = isFar ? '<span class="tag warn">&gt; 2 公里</span>' : '';
+  var html = (isFar
+    ? '<div class="farnote" role="status"><b>2 公里內沒有符合條件的合約停車場</b>'+
+      '<div>以下是最靠近的場站，但全部都超過 2 公里；最近的一個直線距離 '+
+      top.m.toLocaleString("en-US")+' 公尺。</div></div>'
+    : '')+
+    '<div class="answer"><div class="answer-top">'+
     '<div class="dist-block"><div class="dist-num">'+top.m+
       '<span class="dist-unit">m</span></div>'+
       '<div class="dist-sub">步行約 '+(top.m/80).toFixed(1)+' 分</div></div>'+
     '<div class="answer-body">'+
       '<h3 class="answer-name">'+esc(window.LOTS.brands[l.b])+' '+esc(l.n)+'</h3>'+
       '<p class="answer-addr">'+esc(l.a)+'</p>'+
-      '<div class="facts">'+tags(l)+'</div>'+
+      '<div class="facts">'+farTag+tags(l)+'</div>'+
       (l.f ? '<div class="fee">臨停 '+esc(l.f)+'</div>' : '')+
       '<a class="navlink" href="'+mapsUrl(l)+'" target="_blank" rel="noopener">'+
         '在 Google 地圖開啟導航 ↗</a>'+
@@ -815,7 +832,7 @@ function render(query, g){
   rows.slice(1).forEach(function(r,i){
     html += '<div class="runner">'+
       '<div class="rank">'+r.m+'<small>'+(i+2)+' 順位</small></div>'+
-      '<div><div class="nm">'+esc(window.LOTS.brands[r.l.b])+' '+esc(r.l.n)+'</div>'+
+      '<div><div class="nm">'+esc(window.LOTS.brands[r.l.b])+' '+esc(r.l.n)+(isFar?' '+farTag:'')+'</div>'+
         '<div class="ad">'+esc(r.l.a)+(r.l.c?'　小型車 '+r.l.c+' 格':'')+
         (r.l.t===0?'　<span style="color:var(--warn)">純月租</span>':'')+
         (r.l.s===0?'　<span style="color:var(--bad)">車高限 '+r.l.m+'m</span>':'')+
