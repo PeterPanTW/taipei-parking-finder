@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""台北市「嘟嘟房 / 台灣聯通」最近停車場查詢。
+"""全台「嘟嘟房 / 台灣聯通」最近停車場查詢。
 
     python find_parking.py 台北市信義區市府路45號
-    python find_parking.py 小巨蛋 --top 5
+    python find_parking.py 高雄85大樓 --top 5
     python find_parking.py 大安區信義路4段236號 --brand 嘟嘟房
     python find_parking.py 中山區長春路17號 --route        # 加算實際行車距離/時間
     python find_parking.py 信義區松高路11號 --live         # 加查即時剩餘車位
@@ -27,6 +27,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from geocode import Geocoder  # noqa: E402
 from places import Places  # noqa: E402
+from twaddr import norm_seg, norm_text  # noqa: E402
 import logbook  # noqa: E402
 
 log = logbook.get_logger("find_parking")
@@ -72,11 +73,7 @@ ADDRESSY = re.compile(r"[0-9]+\s*(號|巷|弄|段)|(路|街|大道)$|(路|街|�
 
 def looks_like_address(text):
     """有門牌號、巷弄段，或以路/街/大道結尾 -> 當地址處理；其餘先當地標。"""
-    return bool(ADDRESSY.search(halfwidth(text)))
-
-
-def halfwidth(s):
-    return "".join(chr(ord(c) - 0xFEE0) if "０" <= c <= "９" else c for c in (s or ""))
+    return bool(ADDRESSY.search(norm_seg(norm_text(text))))
 
 
 def live_city():
@@ -96,7 +93,7 @@ def live_tonlin():
         from websocket import create_connection
         ws = create_connection(TONLIN_WS, origin=TONLIN_ORIGIN, timeout=30)
         ws.send(json.dumps({"entity": "parking", "action": "list_parkings",
-                            "payload": {"row": 10000, "page": 1, "county": "台北市",
+                            "payload": {"row": 10000, "page": 1, "county": "",
                                         "district": "", "parking_type": ""}}))
         out = {}
         for _ in range(8):
@@ -139,59 +136,30 @@ def as_landmark(hit, others):
          "rank": 2, "matched": hit["name"] + ("（%s）" % hit["address"] if hit["address"] else ""),
          "tier": hit.get("tier"), "source": hit.get("source"), "mode": "landmark"}
     if others:
-        r["alternatives"] = [o["name"] for o in others]
+        r["alternatives"] = others
     return r
 
 
-CURATED = os.path.join(ROOT, "tools", "landmarks.json")
-
-
-def load_curated():
-    """手寫別名表；地標索引還沒建好時當後備。"""
-    try:
-        d = json.load(io.open(CURATED, encoding="utf-8"))
-    except (IOError, ValueError):
-        return {}
-    return dict((k.replace("臺", "台"), v) for k, v in d.items() if not k.startswith("_"))
-
-
-def curated_hit(q, geocoder, curated):
-    key = q.replace("臺", "台").replace(" ", "")
-    if key not in curated:
-        return None
-    g = geocoder.geocode(curated[key])
-    if "error" in g:
-        return None
-    g["matched"] = "%s（%s）" % (q, g["matched"])
-    g["level_desc"] += "・地標對照"
-    return g
-
-
-def resolve(query_text, geocoder, places, use_google=True, curated=None):
-    """地址或地標 -> 定位結果。看起來像地址就先查門牌，否則先查地標。"""
-    q = (query_text or "").strip()
-    curated = curated or {}
+def resolve(query_text, geocoder, places, use_google=True):
+    """地址或地標 -> 定位結果，順序與網頁的 locate() 相同。"""
+    q, g = (query_text or "").strip(), None
     if looks_like_address(q):
-        r = geocoder.geocode(q)
-        if "error" not in r:
-            return r
-        hit, others = places.resolve(q, use_google)
-        return as_landmark(hit, others) if hit else r
-
-    hit, others = places.resolve(q, use_google=False)
+        g = geocoder.geocode(q)
+        if "error" not in g and g["level"] != "district":
+            return g
+    hit, others = places.resolve(q)
+    if hit and hit["tier"] == 0:
+        return as_landmark(hit, others)
+    g = g or geocoder.geocode(q)
+    if "error" not in g and g["level"] == "district":
+        return g
     if hit:
         return as_landmark(hit, others)
-    c = curated_hit(q, geocoder, curated)
-    if c:
-        return c
-    r = geocoder.geocode(q)
-    if "error" not in r:
-        return r
-    if use_google:
-        hit = places.google(q)
-        if hit:
-            return as_landmark(hit, [])
-    return r
+    if "error" in g and use_google:
+        found = places.google(q)
+        if found:
+            return as_landmark(found, [])
+    return g
 
 
 def keep(lot, brand, include_monthly_only, suv_only):
@@ -236,9 +204,9 @@ def record(address, g, best, opt, elapsed_ms):
     return logbook.log_query(rec)
 
 
-def query(address, geocoder, lots, places, opt, live=None, curated=None):
+def query(address, geocoder, lots, places, opt, live=None):
     t0 = time.time()
-    g = resolve(address, geocoder, places, not opt.no_google, curated)
+    g = resolve(address, geocoder, places, not opt.no_google)
     if "error" in g:
         record(address, g, [], opt, int((time.time() - t0) * 1000))
         return {"query": address, "error": g["error"], "parsed": g.get("parsed")}
@@ -352,7 +320,7 @@ def fmt(res, opt):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="台北市嘟嘟房/台灣聯通最近停車場查詢")
+    ap = argparse.ArgumentParser(description="全台嘟嘟房/台灣聯通最近停車場查詢")
     ap.add_argument("address", nargs="*", help="地址或地標（可給多筆）")
     ap.add_argument("--file", help="批次查詢：每行一個地址的文字檔")
     ap.add_argument("--brand", choices=["嘟嘟房", "台灣聯通"], help="只看單一品牌")
@@ -379,10 +347,9 @@ def main():
 
     data = load_lots()
     geocoder = Geocoder()
-    places = Places()
-    curated = load_curated()
+    places = Places(geocoder)
     live = {"city": live_city(), "tonlin": live_tonlin()} if opt.live else None
-    res = [query(q, geocoder, data["lots"], places, opt, live, curated) for q in queries]
+    res = [query(q, geocoder, data["lots"], places, opt, live) for q in queries]
 
     if opt.json:
         print(json.dumps({"city_data_updated": data.get("city_data_updated"),

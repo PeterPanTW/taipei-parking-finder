@@ -2,7 +2,7 @@
 logs/
 # 可重建的大檔
 data/cache/
-data/geocode.sqlite
+data/landmarks.json
 web/
 *.json.bak
 # 金鑰絕對不要進版控

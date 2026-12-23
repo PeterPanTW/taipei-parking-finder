@@ -2,7 +2,7 @@
 """地標名稱 -> 座標。
 
 三層：
-  1. data/landmarks.json  —— OSM 台北市地標索引（免金鑰、離線、含手寫別名）
+  1. data/landmarks.json  —— OSM 全台地標索引（免金鑰、離線、含手寫別名）
   2. 模糊比對            —— 中文縮寫靠「子序列」命中（圓山飯店 -> 圓山大飯店）
   3. Google Places       —— 只有在設了金鑰、而且前兩層都沒中時才會用到
 """
@@ -12,6 +12,9 @@ import json
 import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from twaddr import norm_text  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INDEX = os.path.join(ROOT, "data", "landmarks.json")
@@ -37,54 +40,57 @@ def is_subseq(short, long_):
     return i == len(short)
 
 
-class Places(object):
-    def __init__(self, path=INDEX):
-        self.rows = []
-        self.exact = {}
-        if os.path.exists(path):
-            doc = json.load(io.open(path, encoding="utf-8"))
-            self.rows = doc.get("landmarks", [])
-            for r in self.rows:
-                r["_n"] = norm(r["k"])
-                self.exact.setdefault(r["_n"], r)
+TAIPEI_BONUS = 15          # 同名地點沒指定縣市時，台北稍微優先
 
-    # ---------- 本機索引 ----------
-    def search(self, text, limit=5):
-        """回傳候選清單，已排序，最前面的最可能。"""
-        q = norm(text)
+
+class Places(object):
+    def __init__(self, geocoder, path=INDEX):
+        self.gc = geocoder
+        self.rows = json.load(io.open(path, encoding="utf-8"))["landmarks"]
+        for i, r in enumerate(self.rows):
+            r["_n"], r["_i"] = norm(r["n"]), i
+
+    # ---------- 本機索引（與 web/index.html 的 matchPlaces / searchPlaces 同一套規則） ----------
+    def _match(self, q, counties=None, towns=None):
         if len(q) < 2:
             return []
-        hit = self.exact.get(q)
-        if hit:
-            return [self._out(hit, 0)] + [c for c in self._fuzzy(q, limit)
-                                          if c["key"] != hit["k"]][:limit - 1]
-        return self._fuzzy(q, limit)
-
-    def _fuzzy(self, q, limit):
-        cands = []
+        out = []
         for r in self.rows:
             n = r["_n"]
-            if q == n:
+            if n == q:
                 tier = 0
             elif n.startswith(q):
                 tier = 1
             elif q in n:
                 tier = 2
-            elif len(q) >= 2 and len(n) <= len(q) * 2 + 6 and is_subseq(q, n):
+            elif len(n) <= len(q) * 2 + 6 and is_subseq(q, n):
                 # 縮寫通常從頭開始縮（圓山飯店 <- 圓山大飯店），首字相同的排前面
-                tier = 3 if n[:1] == q[:1] else 4
+                tier = 3 if n[0] == q[0] else 4
             else:
                 continue
-            # 同一層內：權重高的優先，名字越接近查詢長度越優先
-            cands.append((tier, -r["w"], len(n) - len(q), r))
-        cands.sort(key=lambda c: c[:3])
-        return [self._out(c[3], c[0]) for c in cands[:limit]]
+            if counties and r["c"] not in counties:
+                continue
+            if towns and (r["c"], r["d"]) not in towns:
+                continue
+            w = r["w"] + (TAIPEI_BONUS if r["c"] == "台北市" else 0)
+            out.append(((tier, -w, len(n) - len(q), r["_i"]), r))
+        out.sort(key=lambda c: c[0])
+        return out
 
-    @staticmethod
-    def _out(r, tier):
-        return {"key": r["k"], "name": r["n"], "address": r["a"],
-                "lat": r["y"], "lon": r["x"], "kind": r["t"],
-                "tier": tier, "source": "curated" if r["t"] == "curated" else "osm"}
+    def search(self, text):
+        full = self._match(norm(text))
+        if full and full[0][0][0] == 0:
+            return full
+        # 「台中歌劇院」「高雄市中正公園」：拆出縣市、鄉鎮當篩選條件再找一次
+        g = self.gc
+        cs, rest, _ = g._county(norm_text(text))
+        ts, rest = g._town(rest, cs, False)
+        if cs or ts:
+            part = self._match(norm(rest), {g.counties[c] for c in cs or ()},
+                               {(g.counties[g.towns[t][0]], g.towns[t][1]) for t in ts})
+            if part and (not full or part[0][0][0] <= full[0][0][0]):
+                return part
+        return full
 
     # ---------- Google 補充層 ----------
     @staticmethod
@@ -107,7 +113,7 @@ class Places(object):
             "maxResultCount": 1,
             "locationBias": {"circle": {
                 "center": {"latitude": 25.0478, "longitude": 121.5319},
-                "radius": 18000.0}},
+                "radius": 50000.0}},
         }).encode("utf-8")
         req = urllib.request.Request(
             "https://places.googleapis.com/v1/places:searchText", data=body,
@@ -128,13 +134,19 @@ class Places(object):
             print("（Google Places 查詢失敗：%s）" % exc, file=sys.stderr)
             return None
 
-    def resolve(self, text, use_google=True):
-        """單一入口：回傳 (最佳結果, 其他候選)。都沒有就 (None, [])。"""
+    def resolve(self, text):
+        """回傳 (最佳結果, 其他候選名稱)。都沒有就 (None, [])。"""
         hits = self.search(text)
-        if hits:
-            return hits[0], hits[1:]
-        if use_google:
-            g = self.google(text)
-            if g:
-                return g, []
-        return None, []
+        if not hits:
+            return None, []
+        key, p = hits[0]
+        where = lambda r: r["c"] + r["d"]
+        seen, others = {(p["_n"], where(p))}, []
+        for _, r in hits[1:40]:
+            if (r["_n"], where(r)) in seen or len(others) >= 5:
+                continue
+            seen.add((r["_n"], where(r)))
+            far = r["_n"] == p["_n"] or r["c"] != p["c"]
+            others.append(r["n"] + ("（%s）" % where(r) if far else ""))
+        return {"name": p["n"], "address": p["a"], "lat": p["y"], "lon": p["x"], "tier": key[0],
+                "source": "curated" if p["t"] == "curated" else "osm"}, others

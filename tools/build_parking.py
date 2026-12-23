@@ -1,20 +1,21 @@
 # -*- coding: utf-8 -*-
-"""建出台北市「嘟嘟房 / 台灣聯通」場站主檔（含經緯度）。
+"""建出全台「嘟嘟房 / 台灣聯通」場站主檔（含經緯度）。
 
 三個資料源合併：
-  1. 嘟嘟房官網 WebMethod  p2_map.aspx/Search          -> 全台 554 場，台北市 150 場（官方座標）
+  1. 嘟嘟房官網 WebMethod  p2_map.aspx/Search          -> 全台場站（官方座標）
      再逐場抓 p2_parklist.aspx/SearchDetail            -> 營業項目(臨停/月租)、費率、可否停休旅車
-  2. 台灣聯通官網 WebSocket wss://.../ada/public        -> 全台 251 場，台北市 71 場（官方座標、
+  2. 台灣聯通官網 WebSocket wss://.../ada/public        -> 全台場站（官方座標、
      車位數、車高限制、臨停/月租費率、即時剩餘車位）
-  3. 臺北市停管處開放資料 TCMSV_alldesc.json           -> 車位數、費率、以及「即時空位」查詢用的場站 id
+  3. 臺北市停管處開放資料 TCMSV_alldesc.json           -> 只有台北市：車位數、費率、「即時空位」用的場站 id
 
 輸出：data/parking_lots.json
-用法：python tools/build_parking.py            # 全部重抓（嘟嘟房明細約需 2-4 分鐘）
+用法：python tools/build_parking.py            # 全部重抓（嘟嘟房逐場抓明細，約 20 分鐘）
       python tools/build_parking.py --no-detail  # 跳過嘟嘟房逐場明細
       快取放在 data/cache/，重跑時自動沿用；加 --refresh 可強制重抓。
 """
 from __future__ import print_function
 import argparse
+import csv
 import io
 import json
 import math
@@ -27,6 +28,7 @@ import urllib.request
 from pyproj import Transformer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from geocode import Geocoder, NearestDoor  # noqa: E402
 import logbook  # noqa: E402
 
 blog = logbook.get_logger("build.parking", to_build_log=True)
@@ -43,7 +45,7 @@ TONLIN_ORIGIN = "https://www.taiwan-parking.com.tw"
 CITY_JSON = "https://tcgbusfs.blob.core.windows.net/blobtcmsv/TCMSV_alldesc.json"
 
 UA = "taipei-parking-finder/1.0 (route planning; contact: local use)"
-DISTRICT_RE = re.compile(r"[台臺]北市\s*([一-鿿]{2}區)")
+FIXES = os.path.join(ROOT, "tools", "lot_fixes.json")
 MATCH_RADIUS_M = 180.0        # 官方場站 <-> 市府開放資料 的配對半徑
 
 
@@ -89,30 +91,6 @@ def short_name(name, brand):
     n = re.sub(r"(停車場|車場)$", "", n)
     n = re.sub(r"(場|站)$", "", n)
     return n.strip()
-
-
-VALID_DISTRICTS = ["松山區", "信義區", "大安區", "中山區", "中正區", "大同區",
-                   "萬華區", "文山區", "南港區", "內湖區", "士林區", "北投區"]
-
-
-def district_of(address):
-    m = DISTRICT_RE.search(address or "")
-    return m.group(1) if m else ""
-
-
-def district_by_coords(lat, lon):
-    """反查行政區：取門牌庫中最近的門牌，用它的行政區。給地址沒寫區的場站用。"""
-    import sqlite3
-    db = os.path.join(ROOT, "data", "geocode.sqlite")
-    if not os.path.exists(db):
-        return ""
-    con = sqlite3.connect(db)
-    row = con.execute(
-        "SELECT dist FROM addr WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? "
-        "ORDER BY (lat-?)*(lat-?)+(lon-?)*(lon-?) LIMIT 1",
-        (lat - 0.01, lat + 0.01, lon - 0.01, lon + 0.01, lat, lat, lon, lon)).fetchone()
-    con.close()
-    return row[0] if row else ""
 
 
 # ---------------------------------------------------------------- 嘟嘟房
@@ -208,9 +186,9 @@ def fetch_city_lots():
 def build(args):
     print("1/3 嘟嘟房官網 ...")
     dodo = cached("dodo_list.json", fetch_dodo_list, args.refresh)
-    dodo_tp = [d for d in dodo if d["address"].startswith(("台北市", "臺北市")) and d["lat"]]
-    print("    全台 %d 場，台北市 %d 場" % (len(dodo), len(dodo_tp)))
-    blog.info("嘟嘟房官網：全台 %d 場，台北市 %d 場", len(dodo), len(dodo_tp))
+    dodo_tp = [d for d in dodo if d["lat"]]
+    print("    全台 %d 場，有座標 %d 場" % (len(dodo), len(dodo_tp)))
+    blog.info("嘟嘟房官網：全台 %d 場，有座標 %d 場", len(dodo), len(dodo_tp))
     details = {}
     if not args.no_detail:
         details = cached("dodo_details.json",
@@ -220,10 +198,9 @@ def build(args):
     print("2/3 台灣聯通官網 ...")
     tonlin = cached("tonlin_list.json", fetch_tonlin_list, args.refresh)
     tonlin_tp = [t for t in tonlin
-                 if (t.get("county") or "").replace("臺", "台") == "台北市"
-                 and t.get("latitude") and t.get("is_visible")]
-    print("    全台 %d 場，台北市 %d 場" % (len(tonlin), len(tonlin_tp)))
-    blog.info("台灣聯通官網：全台 %d 場，台北市 %d 場", len(tonlin), len(tonlin_tp))
+                 if t.get("latitude") and t.get("is_visible")]
+    print("    全台 %d 場，公開且有座標 %d 場" % (len(tonlin), len(tonlin_tp)))
+    blog.info("台灣聯通官網：全台 %d 場，公開且有座標 %d 場", len(tonlin), len(tonlin_tp))
 
     print("3/3 臺北市停管處開放資料 ...")
     city = cached("city_lots.json", fetch_city_lots, args.refresh)
@@ -238,7 +215,6 @@ def build(args):
         lots.append({
             "key": "DODO-" + (d["code"] or d["name"]),
             "brand": "嘟嘟房", "name": d["name"], "code": d["code"],
-            "district": district_of(d["address"]),
             "address": d["address"].replace("台北市", "臺北市"),
             "lat": round(d["lat"], 6), "lon": round(d["lon"], 6),
             "hours": get(D_HOURS) or d["hours"],
@@ -259,7 +235,6 @@ def build(args):
         lots.append({
             "key": "TONLIN-" + str(t.get("parking_id") or t["id"]),
             "brand": "台灣聯通", "name": title, "code": str(t.get("parking_id") or ""),
-            "district": district_of(t["address"]) or (t.get("district") or ""),
             "address": t["address"].replace("台北市", "臺北市"),
             "lat": round(float(t["latitude"]), 6), "lon": round(float(t["longitude"]), 6),
             "hours": "", "items": "",
@@ -284,8 +259,21 @@ def build(args):
     # 把市府開放資料接上去（補車位數、費率、即時空位 id）。
     # 先比名稱（同名場站兩邊座標可能差數百公尺），再比距離；並且一對一配對，
     # 避免「潭美 / 潭二」這種相鄰但不同的場站被併成一筆。
+    # 行政區一律由座標反查最近門牌：官網地址常有「高雄區苓雅區」這類筆誤，座標反而可靠
+    door = NearestDoor()
+    fixes = json.load(io.open(FIXES, encoding="utf-8"))
+    for lot in lots:
+        fix = fixes.get("%s %s" % (lot["brand"], lot["name"]))
+        if fix and haversine(lot["lat"], lot["lon"], *fix["was"]) < 30:
+            lot["lat"], lot["lon"] = fix["to"]
+            lot["coord_fixed"] = fix["why"]
+            blog.info("已修正官網座標：%s %s（%s）", lot["brand"], lot["name"], fix["why"])
+        lot["county"], lot["district"], _ = door.at(lot["lat"], lot["lon"])
+
     pairs = []
     for li, lot in enumerate(lots):
+        if lot["county"] != "台北市":
+            continue
         for ci, c in enumerate(city["lots"]):
             if c["brand"] != lot["brand"]:
                 continue
@@ -322,7 +310,7 @@ def build(args):
             continue
         lots.append({
             "key": "CITY-" + c["id"], "brand": c["brand"], "name": c["name"], "code": "",
-            "district": c["district"], "address": c["address"],
+            "county": "台北市", "district": c["district"], "address": c["address"],
             "lat": c["lat"], "lon": c["lon"], "hours": c["service_time"], "items": "",
             "hourly": None, "monthly": None, "lot_type": "",
             "fee_hourly": c["fee"], "fee_monthly": "",
@@ -335,10 +323,8 @@ def build(args):
     for lot in lots:
         lot.setdefault("car_space", 0)
         lot.setdefault("city_id", None)
-        if lot["district"] not in VALID_DISTRICTS:        # 地址沒寫區 / 欄位有誤 -> 用座標反查
-            lot["district"] = district_by_coords(lot["lat"], lot["lon"]) or lot["district"]
 
-    lots.sort(key=lambda r: (r["brand"], r["district"], r["name"]))
+    lots.sort(key=lambda r: (r["brand"], r["county"], r["district"], r["name"]))
     meta = {
         "generated_hint": "由 tools/build_parking.py 產生",
         "sources": {
@@ -346,6 +332,8 @@ def build(args):
             "台灣聯通官網": TONLIN_WS,
             "臺北市停管處開放資料": CITY_JSON,
         },
+        "fetched": time.strftime("%Y-%m-%d", time.localtime(
+            os.path.getmtime(os.path.join(CACHE, "dodo_list.json")))),
         "city_data_updated": city["updated"],
         "count": len(lots),
         "by_brand": {},
@@ -354,9 +342,21 @@ def build(args):
     for b in ("嘟嘟房", "台灣聯通"):
         meta["by_brand"][b] = sum(1 for l in lots if l["brand"] == b)
     io.open(OUT, "w", encoding="utf-8").write(json.dumps(meta, ensure_ascii=False, indent=1))
+    write_csv(lots)
     only_city = sum(1 for l in lots if l["key"].startswith("CITY-"))
     print("\n寫出 %s\n  共 %d 場：%s\n  其中僅見於市府開放資料 %d 場"
           % (OUT, len(lots), meta["by_brand"], only_city))
+
+    # 官網的座標與地址互相核對：差很多的要人工查證，確定官網錯了再寫進 lot_fixes.json
+    gc = Geocoder()
+    for l in lots:
+        g = gc.geocode(l["address"])
+        if g.get("level") != "door" or g.get("alternatives"):
+            continue
+        off = int(haversine(l["lat"], l["lon"], g["lat"], g["lon"]))
+        if off > 500:
+            blog.warning("座標與地址差 %dm：%s %s（%s）座標 %.5f,%.5f", off, l["brand"], l["name"],
+                         l["address"], l["lat"], l["lon"])
 
     # 資料品質警訊：這些是下次改進時該優先檢查的
     blog.info("合併完成：共 %d 場 %s；僅見於市府資料 %d 場",
@@ -374,6 +374,26 @@ def build(args):
     unknown = [l["name"] for l in lots if l.get("hourly") is None]
     if unknown:
         blog.info("不確定能否臨停的場站 %d 個：%s", len(unknown), "、".join(unknown[:20]))
+
+
+def cell(v):
+    if isinstance(v, list):
+        return "+".join(v)
+    if isinstance(v, bool):
+        return "是" if v else "否"
+    return "" if v is None else v
+
+
+def write_csv(lots):
+    cols = [("brand", "品牌"), ("name", "場站名"), ("county", "縣市"), ("district", "行政區"),
+            ("address", "地址"), ("lat", "緯度"), ("lon", "經度"), ("car_space", "小型車位"),
+            ("hourly", "可臨停"), ("monthly", "可月租"), ("suv_ok", "可停休旅車"),
+            ("max_height", "車高限制m"), ("hours", "營業時間"), ("fee_hourly", "臨停費率"),
+            ("tel", "電話"), ("sources", "資料來源"), ("coord_fixed", "座標修正說明")]
+    with io.open(OUT.replace(".json", ".csv"), "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f)
+        w.writerow([c[1] for c in cols])
+        w.writerows([cell(l.get(k)) for k, _ in cols] for l in lots)
 
 
 def main():

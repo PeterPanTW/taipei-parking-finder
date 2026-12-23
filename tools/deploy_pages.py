@@ -29,33 +29,33 @@ DEFAULT_REPO = os.environ.get(
     os.path.join(os.path.expanduser("~"), "gh", "taipei-parking-finder"))
 
 # 網站本體：放在 repo 根目錄，GitHub Pages 才找得到 index.html
-SITE = ["index.html", "lots.js", "places.js", "geo.js"]
+SITE = ["index.html", "lots.js", "places.js", "places2.js"]      # 另外整個 geo/ 資料夾
 # 原始碼與資料：公開出去方便維護，但不含日誌與可重建的大檔
 COPY = [
     ("find_parking.py", "find_parking.py"),
     ("requirements.txt", "requirements.txt"),
     ("README.md", "README.md"),
-    ("tools/addrlib.py", "tools/addrlib.py"),
+    ("tools/twaddr.py", "tools/twaddr.py"),
     ("tools/geocode.py", "tools/geocode.py"),
     ("tools/places.py", "tools/places.py"),
     ("tools/logbook.py", "tools/logbook.py"),
     ("tools/log_report.py", "tools/log_report.py"),
     ("tools/build_parking.py", "tools/build_parking.py"),
-    ("tools/build_geocoder.py", "tools/build_geocoder.py"),
+    ("tools/build_geo_tw.py", "tools/build_geo_tw.py"),
     ("tools/build_landmarks.py", "tools/build_landmarks.py"),
     ("tools/build_web_index.py", "tools/build_web_index.py"),
     ("tools/deploy_pages.py", "tools/deploy_pages.py"),
     ("tools/landmarks.json", "tools/landmarks.json"),
+    ("tools/lot_fixes.json", "tools/lot_fixes.json"),
     ("data/parking_lots.json", "data/parking_lots.json"),
     ("data/parking_lots.csv", "data/parking_lots.csv"),
-    ("data/landmarks.json", "data/landmarks.json"),
 ]
 
 GITIGNORE = """# 查詢紀錄只留在本機，不要公開
 logs/
 # 可重建的大檔
 data/cache/
-data/geocode.sqlite
+data/landmarks.json
 web/
 *.json.bak
 # 金鑰絕對不要進版控
@@ -68,28 +68,25 @@ __pycache__/
 
 ATTRIBUTION = """# 資料來源與授權
 
-本專案的**程式碼**以 MIT 授權釋出（見 LICENSE）。**資料**各有其授權，分列如下。
+**程式碼**以 MIT 授權釋出（見 LICENSE）。**資料**各有授權：
 
-## 地標索引（data/landmarks.json、places.js）
+## 地標（places.js、places2.js）
 
-衍生自 OpenStreetMap。
+衍生自 OpenStreetMap。© OpenStreetMap 貢獻者（https://www.openstreetmap.org/copyright），
+依 Open Database License (ODbL) 1.0 授權（https://opendatacommons.org/licenses/odbl/）。
+再散布時必須維持 ODbL 授權並保留本出處聲明。
 
-> © OpenStreetMap 貢獻者（https://www.openstreetmap.org/copyright）
-> 依 Open Database License (ODbL) 1.0 授權：https://opendatacommons.org/licenses/odbl/
+## 門牌（geo/）
 
-此索引屬 ODbL 定義下的 **Derivative Database**，再散布時必須維持 ODbL 授權並保留本出處聲明。
+各縣市政府開放的門牌位置資料，依政府資料開放授權條款第 1 版（https://data.gov.tw/license）使用，
+經 taiwan-address-data（https://github.com/monkey1wizard/taiwan-address-data）彙整。
 
-## 門牌座標（data/geocode.sqlite，需自行重建）
+## 停車場場站（data/parking_lots.json、lots.js）
 
-臺北市政府民政局「臺北市門牌位置數值資料」，依
-[政府資料開放授權條款第 1 版](https://data.gov.tw/license) 使用。
+- 嘟嘟房、台灣聯通官方網站公開的場站資訊。
+- 臺北市停車管理工程處開放資料，依政府資料開放授權條款第 1 版使用。
 
-## 停車場場站資料（data/parking_lots.json、lots.js）
-
-- 臺北市政府交通局停車管理工程處「臺北市停車場資訊」開放資料，依政府資料開放授權條款第 1 版使用。
-- 嘟嘟房、台灣聯通官方網站公開的場站資訊（站名、地址、座標、營業時間、費率）。
-
-本專案為民間自製的查詢工具，與嘟嘟房、台灣聯通、臺北市政府均無隸屬或合作關係。
+本專案為民間自製的查詢工具，與嘟嘟房、台灣聯通及各級政府均無隸屬或合作關係。
 場站資訊與費率以現場公告為準，使用本工具所生之任何損失，作者不負責任。
 """
 
@@ -157,6 +154,14 @@ def main():
     total = 0
     for name in SITE:
         total += put(os.path.join(ROOT, "web", name), os.path.join(a.repo, name))
+    geo = os.path.join(a.repo, "geo")
+    if os.path.isdir(geo):
+        shutil.rmtree(geo)
+    shutil.copytree(os.path.join(ROOT, "web", "geo"), geo, ignore=shutil.ignore_patterns("desktop.ini"))
+    total += sum(os.path.getsize(os.path.join(geo, f)) for f in os.listdir(geo))
+    for old in ("geo.js", "tools/addrlib.py", "tools/build_geocoder.py", "data/landmarks.json"):
+        if os.path.exists(os.path.join(a.repo, old)):
+            os.remove(os.path.join(a.repo, old))
     for src, dst in COPY:
         total += put(os.path.join(ROOT, src), os.path.join(a.repo, dst))
     io.open(os.path.join(a.repo, ".gitignore"), "w", encoding="utf-8").write(GITIGNORE)
